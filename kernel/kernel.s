@@ -88,7 +88,8 @@ k_hz: .byte 48               ; gemessene MHz-Stufe: 1 (kein Turbo) oder 48
 ; ------------------------------------------------------------ Eingabe
 k_keymode: .byte 0           ; 0 = WASD/J/Leertaste wirken als Joystick, 1 = nur Zeichen
 lastk: .byte 0
-stopc: .byte 0
+stopc: .byte 0               ; Bild, in dem RUN/STOP gedrueckt wurde
+stopd: .byte 0
 input: lda k_joy
  sta z0
  lda #0
@@ -104,6 +105,8 @@ input: lda k_joy
  sta $dc02
  lda k_joy
  beq :+
+ lda #0
+ sta stopd
  jmp in8                     ; Joystick stoert die Tastatur: dann nicht lesen
 : ldx #7
 in1: lda colm,x
@@ -117,13 +120,21 @@ in1: lda colm,x
  sta $dc00
  lda km+7                    ; RUN/STOP halten = zurueck in den Vorraum
  bpl in2
- inc stopc
- lda stopc
+ lda stopd                   ; halbe Sekunde, auch wenn das Programm selten k_frame ruft
+ bne :+
+ inc stopd
+ lda k_frm
+ sta stopc
+: lda k_frm
+ sec
+ sbc stopc
  cmp #25
  bcc in3
+ lda #0
+ sta stopd
  jmp k_exit
 in2: lda #0
- sta stopc
+ sta stopd
 in3: lda k_keymode
  bne in4
  ldx #7                      ; Tasten als Joystick
@@ -494,11 +505,17 @@ evq: .res 256
 k_sbuf: .res 208
 k_ev: .res 68                ; Slot, Art, Laenge, Daten
 k_netid: .res 1
+k_nerr: .res 32               ; letzter Statustext der Firmware, Ende $ff
+k_nwhy: .res 1               ; warum kein Netz: 1 Command Interface aus, 2 keine Adresse, 3 Verbindung klappt nicht (Bit 7 wechselt je Versuch)
+
 .segment "KERN"
 ; Netz starten. k_host leer -> C=1
-k_netstart: lda U_CMD
- cmp #$c9
+k_netstart: ldx #1
+ lda U_CMD
+ and #$7f                   ; $C9, bei anliegendem IRQ $49
+ cmp #$49
  bne ns9
+ inx
  lda k_host
  beq ns9
  lda #$0c                    ; Abbruch und Fehler loeschen
@@ -514,7 +531,15 @@ k_netstart: lda U_CMD
  sta nretry
  clc
  rts
-ns9: lda #0
+; Verbindungsversuche anhalten, laufenden Befehl abbrechen
+k_netstop: lda #$0c
+ sta U_CTL
+ lda #0
+ sta k_net
+ sta nst
+ rts
+ns9: stx k_nwhy
+ lda #0
  sta k_net
  sta nst
  sec
@@ -588,7 +613,7 @@ np1: jsr uidle                ; OPEN TCP
 np2: lda U_RSP
  sta nhnd
  jsr ustat
- cmp #'0'+32
+ cmp #'0'
  bne nfail
  lda nhnd
  beq nfail
@@ -615,7 +640,11 @@ np2: lda U_RSP
  lda #1
  ldy #10
  jmp osend
-nfail: lda #0
+nfail: lda k_nwhy
+ and #$80
+ eor #$83
+ sta k_nwhy
+ lda #0
  sta k_net
  ldx #15
 : sta k_np,x
@@ -627,19 +656,21 @@ nfail: lda #0
  lda #6
  sta nst
  rts
-ustat: lda #$ff              ; erstes Statuszeichen -> A, Rest wegwerfen, bestaetigen
- sta z0
+ustat: ldx #0                 ; Statustext nach k_nerr, bestaetigen, erstes Zeichen -> A
 : bit U_CTL
  bvc :+
  lda U_STA
- ldx z0
- bpl :-
- sta z0
- bmi :-                      ; nie (ASCII < 128)
- jmp :-
-: ldx #2
+ cpx #31
+ bcs :-
+ sbc #31                     ; C=0: ASCII-32
+ sta k_nerr,x
+ inx
+ bne :-                      ; immer
+: lda #$ff
+ sta k_nerr,x
+ ldx #2
  stx U_CTL
- lda z0
+ lda k_nerr
  rts
 np4: jsr ustat
  lda #3

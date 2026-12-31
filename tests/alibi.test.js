@@ -9,7 +9,7 @@ function eingabe(idx) {
   tap('fire'); tap('fire', 30); tap('up', 130); tap('left', 330, 250); tap('key:F5', 40); tap('fire'); tap('right'); tap('right'); tap('right'); tap('fire'); return l.join('\n') + '\n';
 }
 test('Fall loesen, Handys stimmen mit', { timeout: 90000 }, async () => {
-  const idx = +(process.env.IDX || 5), dump = n => ['-m', `${L[n].toString(16)}:8@${F - 5}`]; let akte, sus, ann, bert, urteil;
+  const idx = +(process.env.IDX || 6), dump = n => ['-m', `${L[n].toString(16)}:8@${F - 5}`]; let akte, sus, ann, bert, urteil;
   const r = await e2e({
     app: 'alibi', frames: F, input: eingabe(idx), shots: process.env.OUT ? [690, 800, 860, 1000, 1290, 1500, 1700, F - 5] : [], out: process.env.OUT,
     args: ['-poke', `149:${L.k_seed.toString(16)}=${(FALL & 255).toString(16)},${(L.k_seed + 1).toString(16)}=${(FALL >> 8).toString(16)}`, ...dump('sus'), ...dump('evd'), ...dump('MM'), ...dump('vote'), ...dump('accu')],

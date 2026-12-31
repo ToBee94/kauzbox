@@ -1162,6 +1162,12 @@ dh1: lda #6
 ; ------------------------------------------------------------ Akte: acht Verdaechtige und was sie sagen
 mkcase: MOVW mt,TC
  jsr ldtick
+ lda casen                   ; Akte haengt nur an der Fallnummer, nicht am Tempo
+ eor #$5a
+ sta sd
+ lda casen+1
+ ora #$40                    ; nie 0
+ sta sd+1
  ldx #7
 : lda ACT8,x
  tay

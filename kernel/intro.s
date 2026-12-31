@@ -319,22 +319,60 @@ lgo: ldx #30
 lshown: .byte 0              ; gezeigter Zustand+1
 lnet: ldx k_net
  inx
- cpx lshown
- beq :+
+ lda k_net
+ bne :+
+ lda k_nwhy                  ; ohne Netz zaehlt auch der Grund
+ ora #$40
+ tax
+: cpx lshown
+ jeq lnsame
  stx lshown
  jsr lclr
  ldx k_net
  cpx #1
- beq ln1
+ jeq ln1
  cpx #2
- beq ln2
- PRINT 10,2,15,toff
- PRINT 12,2,12,toff2
- PRINT 13,2,12,toff3
+ jeq ln2
+ PRINT 8,2,15,toff
+ lda k_nwhy
+ and #3
+ cmp #1
+ bne :+
+ PRINT 10,2,10,te1
+ PRINT 12,2,12,te1a
+ PRINT 13,2,12,te1b
+ PRINT 14,2,12,te1c
+ jmp ln9
+: cmp #2
+ bne ln8
+ PRINT 10,2,10,te2
+ PRINT 12,2,12,te2a
+ PRINT 13,2,12,te2b
+ jmp ln9
+ln8: ldx #0                  ; Adresse steht als ASCII im Kern
+lnl: lda k_host,x
+ beq lne
+ sec
+ sbc #32
+ cmp #64
+ bcc lnh
+ sbc #32                     ; klein -> gross
+lnh: sta lbuf,x
+ inx
+ cpx #30
+ bcc lnl
+lne: lda #$ff
+ sta lbuf,x
+ PRINT 10,2,7,lbuf
+ PRINT 11,2,10,k_nerr
+ PRINT 13,2,12,te3
+ PRINT 14,2,12,te3a
+ln9: PRINT 17,2,12,toff2
  rts
+lbuf: .res 32,$ff
 ln1: PRINT 10,2,15,tcon
  rts
-: cpx #3
+lnsame: cpx #3
  beq lplay
  rts
 ln2: PRINT 6,22,15,troom
@@ -614,7 +652,8 @@ qy: .byte 0
 qt: .byte 0
 qbit: .byte 128,64,32,16,8,4,2,1
 ; Serveradresse eingeben
-hostin: lda #1
+hostin: jsr k_netstop        ; nicht mit halber Adresse verbinden
+ lda #1
  sta k_keymode
  jsr lclr
  PRINT 10,2,15,thost
@@ -693,7 +732,15 @@ troom: .byte "RAUMCODE",$ff
 tscan: .byte "HANDY: QR SCANNEN",$ff
 toff: .byte "KEIN SERVER VERBUNDEN",$ff
 toff2: .byte "GEHT AUCH ALLEINE: FEUER",$ff
-toff3: .byte "MIT HANDYS: F5 UND ADRESSE EINGEBEN",$ff
+te1: .byte "DAS COMMAND INTERFACE IST AUS",$ff
+te1a: .byte "IM MEN] DES ULTIMATE EINSCHALTEN:",$ff
+te1b: .byte "C64 AND CARTRIDGE SETTINGS",$ff
+te1c: .byte "DANN DAS PROGRAMM NEU STARTEN",$ff
+te2: .byte "IM PROGRAMM STEHT KEINE ADRESSE",$ff
+te2a: .byte "F5 DR]CKEN UND ADRESSE EINGEBEN",$ff
+te2b: .byte "ODER DAS PRG VOM SERVER LADEN",$ff
+te3: .byte "PORT 6464 AM SERVER OFFEN?",$ff
+te3a: .byte "NEUER VERSUCH L[UFT VON SELBST",$ff
 tcon: .byte "RAUM WIRD GESUCHT ...",$ff
 thost: .byte "SERVERADRESSE (OHNE HTTP, OHNE PORT):",$ff
 thost2: .byte "RETURN = VERBINDEN",$ff

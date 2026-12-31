@@ -3,8 +3,8 @@
 Zehn eigenständige Programme für den **C64 Ultimate** und das **Ultimate 64**: 48 MHz, zwei SIDs, 16 MB REU.
 Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64 und spielen mit, ohne App. Wer das nächste Programm lädt, bleibt im selben Raum.
 
-> **Stand:** Prototypen, im Bau. Geprüft ist bisher nur im Emulator, noch nicht auf echter Hardware.
-> Spielbar sind acht Programme. Two Decks und 38911 folgen.
+> **Stand:** Prototypen, im Bau. Geprüft ist fast alles nur im Emulator. Auf einem echten C64 Ultimate liefen bisher Intro und Vorraum.
+> Spielbar sind neun Programme. 38911 folgt.
 
 ![Rattenfänger, Alibi, Kauzplanet, Sidify und Wobblers im Emulator](docs/bilder.png)
 
@@ -42,6 +42,17 @@ Alle laufen auch ohne Server mit Joystick in Port 2 (oder W A S D + J). RUN/STOP
 Zu jedem Programm gehört eine gleichnamige `.cfg` (Vorlage: `tools/kauz.cfg.txt`). Ab Firmware 1.2.0 lädt der C64 Ultimate sie laut Changelog beim Start von selbst. Die SID-Adressen stehen nicht darin, sie sind ab Werk so eingestellt.
 Das Programm misst beim Start das Tempo und wählt 48 MHz, auf dem Ultimate 64 Stufe 15 und auf dem C64 Ultimate Stufe 14.
 
+### „Kein Server verbunden“
+
+Der Vorraum zeigt den Grund an:
+
+| Anzeige | Abhilfe |
+|---|---|
+| Das Command Interface ist aus | Im Menü des Ultimate unter „C64 and Cartridge Settings“ einschalten, Programm neu starten |
+| Im Programm steht keine Adresse | PRG vom Server oder aus `c64` laden, oder F5 drücken und Adresse eintippen |
+| `84,UNRESOLVED HOST` | Der C64 findet den Namen nicht: DNS im Netzwerkmenü prüfen, oder mit F5 die IP-Adresse eingeben |
+| `11,ERROR ON CONNECT` | Port 6464 am Server nicht erreichbar |
+
 ## Server mit Docker
 
 ```sh
@@ -58,9 +69,11 @@ Der Befehl startet den Server und Caddy, der das HTTPS-Zertifikat holt. Hinter e
 | 6464 | C64 Ultimate, direktes TCP. Geht nicht durch einen HTTP-Proxy, bei Cloudflare also „DNS only“ |
 
 Die Domain steht in `compose.yml` (`c64.fuewa.systems`), ändern mit `DOMAIN=...` in einer Datei `.env`.
-Die Programme lädt man von der Startseite des Servers. Er trägt dabei seine Adresse in die PRG-Dateien ein. Am C64 lässt sie sich mit F5 ändern.
+Die Programme lädt man von der Startseite des Servers oder aus dem Ordner [`c64`](c64), dort ist `c64.fuewa.systems` schon eingetragen (neu erzeugen: `python3 tools/release.py <Adresse>`). Die Dateien in `dist` enthalten keine Adresse. Er trägt dabei seine Adresse in die PRG-Dateien ein. Am C64 lässt sie sich mit F5 ändern.
 
 Im Heimnetz ohne Docker: `cd server && npm ci && node server.js`, dann `http://<Rechner>:8080` öffnen.
+
+![Two Decks: zwei Plattenteller, zwei SIDs](docs/decks.png)
 
 ![Six Throats: zwei Eulen singen](docs/throats.png)
 

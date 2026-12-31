@@ -14,7 +14,7 @@ k_key = $16   ; neu gedrueckte Taste als Zeichen, 0 = keine
 k_col = $17   ; Farbe fuer k_print
 .global k_frame,k_wait,k_pump,k_fetch,k_stash,k_swap,k_print,k_at,k_cls,k_font,k_bmprint
 .global k_irqv,k_irqdef,k_irqx,k_exit,k_keymode,k_hz,k_rnd,k_seed
-.global k_net,k_room,k_np,k_pj,k_pnew,k_pcol,k_pname,k_ev,k_evget,k_send,k_sbuf,k_asset,k_ast,k_atag,k_alen,k_apos,k_host,k_port,k_sidoff,k_netstart,k_netid
+.global k_net,k_room,k_np,k_pj,k_pnew,k_pcol,k_pname,k_ev,k_evget,k_send,k_sbuf,k_asset,k_ast,k_atag,k_alen,k_apos,k_host,k_port,k_sidoff,k_netstart,k_netid,k_nerr,k_nwhy,k_netstop
 .global app_start,app_name,app_gag,app_id,app_help,ig_phase,ig_t
 .repeat 64,i
 .charmap 32+i,i

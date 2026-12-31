@@ -1,0 +1,34 @@
+; erzeugt von vmops.py: Sprungtafel, muss an einer Seite beginnen
+optab:
+ .word dojam,o01,dojam,o03,o04,o05,o06,o07
+ .word dophp,o09,o0A,o0B,o0C,o0D,o0E,o0F
+ .word o10,o11,dojam,o13,o04,o15,o16,o17
+ .word o18,o19,next,o1B,o0C,o1D,o1E,o1F
+ .word dojsr,o21,dojam,o23,o24,o25,o26,o27
+ .word doplp,o29,o2A,o0B,o2C,o2D,o2E,o2F
+ .word o30,o31,dojam,o33,o04,o35,o36,o37
+ .word o38,o39,next,o3B,o0C,o3D,o3E,o3F
+ .word dorti,o41,dojam,o43,o04,o45,o46,o47
+ .word o48,o49,o4A,o4B,dojmp,o4D,o4E,o4F
+ .word o50,o51,dojam,o53,o04,o55,o56,o57
+ .word o58,o59,next,o5B,o0C,o5D,o5E,o5F
+ .word dorts,o61,dojam,o63,o04,o65,o66,o67
+ .word o68,o69,o6A,dojam,dojmi,o6D,o6E,o6F
+ .word o70,o71,dojam,o73,o04,o75,o76,o77
+ .word o78,o79,next,o7B,o0C,o7D,o7E,o7F
+ .word o04,o81,o04,o83,o84,o85,o86,o87
+ .word o88,o04,o8A,dojam,o8C,o8D,o8E,o8F
+ .word o90,o91,dojam,dojam,o94,o95,o96,o97
+ .word o98,o99,o9A,dojam,dojam,o9D,dojam,dojam
+ .word oA0,oA1,oA2,oA3,oA4,oA5,oA6,oA7
+ .word oA8,oA9,oAA,dojam,oAC,oAD,oAE,oAF
+ .word oB0,oB1,dojam,oB3,oB4,oB5,oB6,oB7
+ .word oB8,oB9,oBA,dojam,oBC,oBD,oBE,oBF
+ .word oC0,oC1,o04,oC3,oC4,oC5,oC6,oC7
+ .word oC8,oC9,oCA,oCB,oCC,oCD,oCE,oCF
+ .word oD0,oD1,dojam,oD3,o04,oD5,oD6,oD7
+ .word oD8,oD9,next,oDB,o0C,oDD,oDE,oDF
+ .word oE0,oE1,o04,oE3,oE4,oE5,oE6,oE7
+ .word oE8,oE9,next,oE9,oEC,oED,oEE,oEF
+ .word oF0,oF1,dojam,oF3,o04,oF5,oF6,oF7
+ .word oF8,oF9,next,oFB,o0C,oFD,oFE,oFF

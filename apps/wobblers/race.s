@@ -273,7 +273,18 @@ ri1: ldx di
  lda di
  cmp rn
  bne ri1
+ri2: lda di                   ; leere Bahnen darunter schwarz
+ cmp #4
+ bcs :+
+ lda rh8
+ cmp #6
+ bne :+
+ tax
  lda #0
+ jsr ricol
+ inc di
+ bne ri2
+: lda #0
  sta rst
  lda #100
  sta rct
