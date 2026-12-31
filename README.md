@@ -3,7 +3,7 @@
 Zehn eigenständige Programme für den **C64 Ultimate** und das **Ultimate 64**: 48 MHz, zwei SIDs, 16 MB REU.
 Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64 und spielen mit, ohne App. Wer das nächste Programm lädt, bleibt im selben Raum.
 
-> **Stand:** Prototypen, im Bau. Geprüft ist fast alles nur im Emulator. Auf einem echten C64 Ultimate liefen bisher Intro und Vorraum.
+> **Stand:** Prototypen, im Bau. Geprüft ist fast alles nur im Emulator. Auf einem echten Ultimate 64 (Core 1.41) laufen Intro, Raumcode, Home Street und Sidify.
 > Spielbar sind neun Programme. 38911 folgt.
 
 ![Rattenfänger, Alibi, Kauzplanet, Sidify und Wobblers im Emulator](docs/bilder.png)

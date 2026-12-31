@@ -99,16 +99,18 @@ static void ciaflag(Cia*c,int f){c->icr|=f;if(c->icr&c->mask&31){if(!c->irq){c->
 INL void ciatick(Cia*c){int uf=0;
   if((c->cra&0x21)==1){if(UNL(c->da))c->da--;else if(UNL(c->ta==0)){c->ta=c->la;uf=1;if(c->cra&8)c->cra&=~1;ciaflag(c,1);}else c->ta--;}
   if(c->crb&1){int m=c->crb>>5&3;if(m==0||(m>=2&&uf)){if(UNL(c->db))c->db--;else if(UNL(c->tb==0)){c->tb=c->lb;if(c->crb&8)c->crb&=~1;ciaflag(c,2);}else c->tb--;}}}
+static i64 busc,kbt;static u8 kbold=0xff;static int kbslow; /* -kbslow N: Tastaturzeilen steigen erst nach N us */
+static u8 rows(u8 pa,u8 pb){for(int i=0;i<8;i++)if(!(pa>>i&1))pb&=keym[i];return pb;}
 static u8 ciard(Cia*c,int r){switch(r){
   case 0:if(c==&c1){u8 pa=(c->pra|~c->dda)&joy2,pb=(c->prb|~c->ddb)&joy1,o=pa;for(int i=0;i<8;i++)if((u8)(~keym[i]&~pb))o&=~(1<<i);return o;}
          {u8 o=(c->pra|~c->dda);u8 l=(o&0x3f)|((o&0x10)?0:0x40)|((o&0x20)?0:0x80);return l;}
-  case 1:{u8 pb=c->prb|~c->ddb;if(c==&c1){pb&=joy1;u8 pa=(c->pra|~c->dda)&joy2;for(int i=0;i<8;i++)if(!(pa>>i&1))pb&=keym[i];}return pb;}
+  case 1:{u8 pb=c->prb|~c->ddb;if(c==&c1){pb&=joy1;u8 pa=(c->pra|~c->dda)&joy2;pb=rows(pa,pb);if(busc-kbt<kbslow)pb&=kbold;}return pb;}
   case 2:return c->dda;case 3:return c->ddb;case 4:return c->ta;case 5:return c->ta>>8;case 6:return c->tb;case 7:return c->tb>>8;
   case 8:case 9:case 10:case 11:return c->tod[r-8];case 12:return c->sdr;
   case 13:{u8 v=c->icr|(c->irq?0x80:0);c->icr=0;c->irq=0;irqupd();return v;}
   case 14:return c->cra;case 15:return c->crb;}return 0;}
 static int vbank;
-static void ciawr(Cia*c,int r,u8 v){switch(r){case 0:c->pra=v;break;case 1:c->prb=v;break;case 2:c->dda=v;break;case 3:c->ddb=v;break;
+static void ciawr(Cia*c,int r,u8 v){if(c==&c1&&(r==0||r==2)){u8 o=rows((c->pra|~c->dda)&joy2,0xff);if(busc-kbt>=kbslow)kbold=0xff;kbold=(busc-kbt<kbslow?kbold:0xff)&o;kbt=busc;}switch(r){case 0:c->pra=v;break;case 1:c->prb=v;break;case 2:c->dda=v;break;case 3:c->ddb=v;break;
   case 4:c->la=(c->la&0xff00)|v;break;case 5:c->la=(c->la&255)|v<<8;if(!(c->cra&1))c->ta=c->la;break;
   case 6:c->lb=(c->lb&0xff00)|v;break;case 7:c->lb=(c->lb&255)|v<<8;if(!(c->crb&1))c->tb=c->lb;break;
   case 8:case 9:case 10:case 11:c->tod[r-8]=v;break;case 12:c->sdr=v;break;
@@ -469,7 +471,7 @@ int main(int n,char**v){
     else if(!strcmp(o,"-prof"))loadlabels(ARG);
     else if(!strcmp(o,"-sid")){char*a=ARG;sidlog=fopen(a,"w");if(!sidlog)die("cannot write",a);}
     else if(!strcmp(o,"-noreu"))noreu=1;else if(!strcmp(o,"-reu")){xreu=v[++i];}else if(!strcmp(o,"-brk"))allowbrk=1;else if(!strcmp(o,"-rt")){realtime=1;}else if(!strcmp(o,"-c64u")){static const u8 t[16]={1,2,3,4,6,8,10,12,14,16,20,24,32,40,48,64};memcpy(speeds,t,16);}
-    else if(!strcmp(o,"-reufast"))reufast=4;else if(!strcmp(o,"-nouci"))noucl=1;else if(!strcmp(o,"-uciwait"))uciwait=1;else if(!strcmp(o,"-reumb"))reumax=(atoi(ARG)<<20)-1;else die("unknown option",o);}
+    else if(!strcmp(o,"-reufast"))reufast=4;else if(!strcmp(o,"-nouci"))noucl=1;else if(!strcmp(o,"-uciwait"))uciwait=1;else if(!strcmp(o,"-kbslow"))kbslow=atoi(ARG);else if(!strcmp(o,"-reumb"))reumax=(atoi(ARG)<<20)-1;else die("unknown option",o);}
   char ex[1024]={0},dir[1100];if(readlink("/proc/self/exe",ex,1000)<0)ex[0]=0;char*sl=strrchr(ex,'/');if(sl)*sl=0;snprintf(dir,sizeof dir,"%s/../roms",ex);
   rom(dir,"basic-901226-01.bin",BAS,8192);rom(dir,"kernal-901227-03.bin",KER,8192);rom(dir,"chargen-901225-01.bin",CHR,4096);
   if(!noreu)REU=calloc(1,1<<24);if(xreu){char fn[256];unsigned ad;sscanf(xreu,"%[^:]:%x",fn,&ad);FILE*z=fopen(fn,"rb");if(!z)die("reu",fn);fread(REU+ad,1,(1<<24)-ad,z);fclose(z);}

@@ -168,6 +168,7 @@ ln8: lda k_joy
 : dex
  bne ln5
  rts
+rueck: .byte 0               ; $80: rueckwaerts
 fahren: lda hit              ; Wand: zurueck auf die letzte freie Stelle
  beq fa2
  ldx #5
@@ -195,8 +196,17 @@ fa2: ldx #5
  dex
  bpl :-
  jsr setang
+ lda #0
+ sta rueck
  lda spd                     ; Weg = Tempo * Bilder (1/16)
- SETM mA
+ bne :+
+ lda k_joy                   ; im Stand rueckwaerts schieben
+ and #2
+ beq :+
+ lda #$80
+ sta rueck
+ lda #28
+: SETM mA
  ldy dt
  MUL mA
  sta p1+1
@@ -209,10 +219,12 @@ fa2: ldx #5
  M168 mC,p1,p3
  ldx #0
  lda sgs
+ eor rueck
  jsr fa5
  MOV16 p3,p2
  ldx #3
  lda sgc
+ eor rueck
 fa5: pha                     ; p2/16 zu Koordinate X
  lda #0
  sta t0

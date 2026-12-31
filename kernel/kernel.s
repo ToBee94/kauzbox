@@ -111,7 +111,10 @@ input: lda k_joy
 : ldx #7
 in1: lda colm,x
  sta $dc00
- lda $dc01
+ ldy #10                     ; echte Tastaturleitungen brauchen ein paar us, sonst wirkt D auch als A
+: lda $dc01                  ; (jeder Zugriff dauert auch bei 48 MHz mindestens 1 us)
+ dey
+ bne :-
  eor #$ff
  sta km,x
  dex
