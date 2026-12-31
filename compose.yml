@@ -11,6 +11,10 @@ services:
       PUBLIC_URL: https://${DOMAIN:-c64.fuewa.systems}
       C64_HOST: ${DOMAIN:-c64.fuewa.systems}
       TRUST_PROXY: "1"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # 38911: Kuno antwortet frei. Leer = feste Saetze. Gehoert in die Datei .env
+      KI_MODELL: ${KI_MODELL:-}
+      KI_TAG: ${KI_TAG:-300}                      # hoechstens so viele KI-Antworten am Tag, ganzer Server
+      KI_RAUM: ${KI_RAUM:-60}                     # und je Raum in einer Stunde
     ports:
       - "127.0.0.1:8080:8080"
       - "6464:6464"          # C64 Ultimate: direktes TCP, geht nicht ueber einen HTTP-Proxy

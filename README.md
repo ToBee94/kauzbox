@@ -82,6 +82,16 @@ Zum Anhören, im Emulator aufgenommen: [Six Throats](docs/ton/throats.mp3), [Sid
 
 ![Sidify beim Nachspielen](docs/sidify.png)
 
+## KI in 38911
+
+Kuno, der im Speicher von 38911 sitzt, bekommt freie Antworten von Claude (Anthropic). 38911 selbst ist noch in Arbeit, der Server ist schon vorbereitet. Der Schlüssel kommt als Umgebungsvariable, am einfachsten in eine Datei `.env` neben `compose.yml` (Vorlage: `.env.example`):
+
+```
+ANTHROPIC_API_KEY=...
+```
+
+Einen Schlüssel gibt es in der [Claude Console](https://platform.claude.com/). Ohne Schlüssel, ohne Netz oder am Limit spricht Kuno seine festen Sätze. Das Limit steht auf 300 Antworten am Tag für den ganzen Server (`KI_TAG`) und 60 je Raum und Stunde (`KI_RAUM`). Was man Kuno schreibt, geht samt Spielernamen an die Claude API. Sein Charakter steht in `server/apps/spuk-kuno.txt`.
+
 ## Kartendaten in Home Street '85
 
 Häuser und Straßen kommen von [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap-Mitwirkende, ODbL). Der Server schickt die eingegebene Adresse an Nominatim und die auf etwa 100 m gerundete Koordinate an einen Overpass-Dienst. Er speichert nur die Karte, nicht die Adresse. Eigene Dienste stellt man mit `NOMINATIM_URL` und `OVERPASS_URL` ein (bei Overpass mehrere mit Komma).
