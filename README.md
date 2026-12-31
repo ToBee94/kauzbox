@@ -4,6 +4,9 @@ Zehn eigenständige Programme für den **C64 Ultimate** und das **Ultimate 64**:
 Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64 und spielen mit, ohne App. Wer das nächste Programm lädt, bleibt im selben Raum.
 
 > **Stand:** Prototypen, im Bau. Geprüft ist bisher nur im Emulator, noch nicht auf echter Hardware.
+> Spielbar sind Rattenfänger, Alibi, Kauzplanet, Sidify und Wobblers. Die übrigen fünf folgen.
+
+![Rattenfänger, Alibi, Kauzplanet, Sidify und Wobblers im Emulator](docs/bilder.png)
 
 ## Die Programme
 

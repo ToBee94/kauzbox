@@ -2,7 +2,7 @@
 // await e2e({ app:'ratten', frames:900, shots:[300,600], input:'100 fire\n106 none\n', out:'/pfad/bild.png', args:[], phones: async ({ room, join, wait }) => { const p = await join('ANNA'); p.joy(16) } })
 const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 async function e2e({ app, frames = 900, shots = [], input = '100 fire\n106 none\n', out, args = [], phones = async () => {} }) {
-  const R = path.join(__dirname, '..'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'kauz-')), H = 20000 + (process.pid % 20000), C = H + 1;
+  const R = path.join(__dirname, '..'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'kauz-')), H = 20000 + (process.pid % 20000) * 2, C = H + 1;
   process.env.HTTP_PORT = H; process.env.C64_PORT = C; if (!process.env.DATA_DIR) process.env.DATA_DIR = d + '/data';
   const S = require('../server/server.js'), { Phone, wait } = require('./phone.js');
   fs.writeFileSync(d + '/a.prg', S.patchPrg(fs.readFileSync(`${R}/dist/${app}.prg`), '127.0.0.1')); fs.writeFileSync(d + '/i.txt', input);
