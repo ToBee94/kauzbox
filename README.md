@@ -29,17 +29,18 @@ Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64
 
 Alle laufen auch ohne Server mit Joystick in Port 2 (oder W A S D + J). RUN/STOP halten führt zurück in den Vorraum.
 
-## Einstellungen am C64 Ultimate
+## Einstellungen
 
-| Einstellung | Wert |
-|---|---|
-| RAM Expansion Unit | Enabled, 16 MB |
-| Command Interface | Enabled |
-| Turbo Control | U64 Turbo Registers |
-| System Mode | PAL |
-| SID 1 / SID 2 | `$D400` / `$D420` |
+| Einstellung | Wert | Ultimate 64 (F2) | C64 Ultimate |
+|---|---|---|---|
+| RAM Expansion Unit, REU Size | Enabled, 16 MB | C64 and Cartridge Settings | Memory Configuration |
+| Command Interface | Enabled | C64 and Cartridge Settings | Memory Configuration |
+| Turbo Control | U64 Turbo Registers | U64 Specific Settings | Turbo Settings |
+| System Mode | PAL | U64 Specific Settings | Video Configuration |
+| Zweiter SID (Socket 2 oder UltiSID 2) | `$D420` | SID Addressing | SID-Adressen |
 
-Zu jedem Programm gehört eine gleichnamige `.cfg` (Vorlage: `tools/kauz.cfg.txt`). Ab Firmware 1.2.0 lädt der C64 Ultimate sie laut Changelog beim Start von selbst. Die SID-Adressen stehen nicht darin, sie sind ab Werk so eingestellt.
+Zu jedem Programm gehört eine gleichnamige `.cfg`. Der C64 Ultimate lädt sie laut Changelog ab Firmware 1.2.0 beim Start von selbst, wenn sie neben dem PRG liegt. Ältere Firmware des Ultimate 64 (zum Beispiel 3.10 mit Core 1.41) kennt das nicht: dort die Werte einmal von Hand einstellen und speichern. Die SID-Adressen stehen nicht in der `.cfg`.
+
 Das Programm misst beim Start das Tempo und wählt 48 MHz, auf dem Ultimate 64 Stufe 15 und auf dem C64 Ultimate Stufe 14.
 
 ### „Kein Server verbunden“
@@ -48,7 +49,7 @@ Der Vorraum zeigt den Grund an:
 
 | Anzeige | Abhilfe |
 |---|---|
-| Das Command Interface ist aus | Im Menü des Ultimate unter „C64 and Cartridge Settings“ einschalten, Programm neu starten |
+| Das Command Interface ist aus | Im Menü des C64 Ultimate unter „Memory Configuration“ (Ultimate 64: „C64 and Cartridge Settings“) einschalten, Programm neu starten |
 | Im Programm steht keine Adresse | PRG vom Server oder aus `c64` laden, oder F5 drücken und Adresse eintippen |
 | `84,UNRESOLVED HOST` | Der C64 findet den Namen nicht: DNS im Netzwerkmenü prüfen, oder mit F5 die IP-Adresse eingeben |
 | `11,ERROR ON CONNECT` | Port 6464 am Server nicht erreichbar |

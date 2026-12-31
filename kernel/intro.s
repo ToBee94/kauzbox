@@ -52,7 +52,9 @@ intro: jsr au_init
  bne :-
  jsr vicset
  lda reuok
- bne :+
+ beq :+
+ jsr reu16                   ; Z=0: 16 MB da
+: bne :+
  lda #1
  sta $d020
  PRINT 10,2,7,tnoreu
@@ -167,6 +169,31 @@ gagend: .byte 0
 eyS: .byte 3,40,2,5,1,5,0,45,2,4,3,5,0,20,255
 studio: .byte "KAUZBAU STUDIOS"
 tprae: .byte "PR[SENTIERT",$ff
+; Kleinere REUs spiegeln $7Fxxxx nach $FFxxxx
+reu16: lda #$a5
+ sta reub
+ jsr sreu
+ REUA $FF0800
+ jsr k_stash
+ lda #$5a
+ sta reub
+ jsr sreu
+ REUA $7F0800
+ jsr k_stash
+ jsr sreu
+ REUA $FF0800
+ jsr k_fetch
+ ldx #0
+ lda reub
+ cmp #$a5
+ bne :+
+ inx
+: txa
+ rts
+sreu: LDW k_c,reub
+ LDW k_n,1
+ rts
+reub: .byte 0
 tnoreu: .byte "BITTE REU MIT 16 MB EINSCHALTEN (F2)",$ff
 tnoturbo: .byte "TURBO FEHLT: F2, U64 SETTINGS,",$ff
 tnoturb2: .byte "TURBO CONTROL = TURBO REGISTERS",$ff
@@ -342,6 +369,7 @@ lnet: ldx k_net
  PRINT 12,2,12,te1a
  PRINT 13,2,12,te1b
  PRINT 14,2,12,te1c
+ PRINT 15,2,12,te1d
  jmp ln9
 : cmp #2
  bne ln8
@@ -734,8 +762,9 @@ toff: .byte "KEIN SERVER VERBUNDEN",$ff
 toff2: .byte "GEHT AUCH ALLEINE: FEUER",$ff
 te1: .byte "DAS COMMAND INTERFACE IST AUS",$ff
 te1a: .byte "IM MEN] DES ULTIMATE EINSCHALTEN:",$ff
-te1b: .byte "C64 AND CARTRIDGE SETTINGS",$ff
-te1c: .byte "DANN DAS PROGRAMM NEU STARTEN",$ff
+te1b: .byte "U64: C64 AND CARTRIDGE SETTINGS",$ff
+te1c: .byte "C64U: MEMORY CONFIGURATION",$ff
+te1d: .byte "DANN DAS PROGRAMM NEU STARTEN",$ff
 te2: .byte "IM PROGRAMM STEHT KEINE ADRESSE",$ff
 te2a: .byte "F5 DR]CKEN UND ADRESSE EINGEBEN",$ff
 te2b: .byte "ODER DAS PRG VOM SERVER LADEN",$ff

@@ -6,7 +6,7 @@ async function e2e({ app, frames = 900, shots = [], input = '100 fire\n106 none\
   process.env.HTTP_PORT = H; process.env.C64_PORT = C; if (!process.env.DATA_DIR) process.env.DATA_DIR = d + '/data';
   const S = require('../server/server.js'), { Phone, wait } = require('./phone.js');
   fs.writeFileSync(d + '/a.prg', S.patchPrg(fs.readFileSync(`${R}/dist/${app}.prg`), '127.0.0.1')); fs.writeFileSync(d + '/i.txt', input);
-  const a = [d + '/a.prg', String(frames), '-rt', '-c64u', '-i', d + '/i.txt', '-o', d + '/s', ...(shots.length ? ['-s', shots.join(',')] : []), ...args];
+  const a = [d + '/a.prg', String(frames), '-rt', ...(process.env.KAUZ_U64 ? ['-uciwait'] : ['-c64u']), '-i', d + '/i.txt', '-o', d + '/s', ...(shots.length ? ['-s', shots.join(',')] : []), ...args];
   const em = spawn(R + '/emu/u64', a); let log = ''; em.stdout.on('data', x => log += x); em.stderr.on('data', x => log += x); const end = new Promise(r => em.on('close', r));
   let room; for (let i = 0; i < 200 && !room; i++) { await wait(25); room = [...S.rooms.values()][0]; } if (!room) { em.kill(); throw new Error('Kein Raum. ' + log); }
   const ps = [], join = async n => { const p = new Phone(room.code, 'localhost:' + H, n); await p.ready; ps.push(p); return p; }; let err;

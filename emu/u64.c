@@ -212,10 +212,11 @@ static u8 rdraw(u16 a); static void wrraw(u16 a,u8 v);
 static i64 dmabytes;
 static void memmap(void);
 static void dmacyc(void){bus();while(ba)bus();}
+static u32 reumax=0xffffff;
 static void reugo(void){rarmed=0;memmap();int op=reucmd&3,fh=rctl&128,fr=rctl&64;u16 h=rhost;u32 r=rreu;u32 n=rlen?rlen:65536;int fault=0;
   int rk=0;while(n){u8 t;if(rk==0)dmacyc();if(++rk>=(op==1?reufast:op==0?(reufast*7+3)/4:1))rk=0;dmabytes++;
-    switch(op){case 0:REU[r]=rdraw(h);break;case 1:wrraw(h,REU[r]);break;
-      case 2:t=rdraw(h);dmacyc();wrraw(h,REU[r]);REU[r]=t;break;case 3:if(rdraw(h)!=REU[r])fault=1;}
+    switch(op){case 0:REU[r&reumax]=rdraw(h);break;case 1:wrraw(h,REU[r&reumax]);break;
+      case 2:t=rdraw(h);dmacyc();wrraw(h,REU[r&reumax]);REU[r&reumax]=t;break;case 3:if(rdraw(h)!=REU[r&reumax])fault=1;}
     if(!fh)h++;if(!fr)r=(r+1)&0xffffff;n--;if(fault)break;}
   rst|=(n==0?0x40:0)|(fault?0x20:0);
   if(reucmd&0x20){rhost=rhostb;rreu=rreub;rlen=rlenb;}else{rhost=h;rreu=r;rlen=n?n:1;}
@@ -468,7 +469,7 @@ int main(int n,char**v){
     else if(!strcmp(o,"-prof"))loadlabels(ARG);
     else if(!strcmp(o,"-sid")){char*a=ARG;sidlog=fopen(a,"w");if(!sidlog)die("cannot write",a);}
     else if(!strcmp(o,"-noreu"))noreu=1;else if(!strcmp(o,"-reu")){xreu=v[++i];}else if(!strcmp(o,"-brk"))allowbrk=1;else if(!strcmp(o,"-rt")){realtime=1;}else if(!strcmp(o,"-c64u")){static const u8 t[16]={1,2,3,4,6,8,10,12,14,16,20,24,32,40,48,64};memcpy(speeds,t,16);}
-    else if(!strcmp(o,"-reufast"))reufast=4;else if(!strcmp(o,"-nouci"))noucl=1;else if(!strcmp(o,"-uciwait"))uciwait=1;else die("unknown option",o);}
+    else if(!strcmp(o,"-reufast"))reufast=4;else if(!strcmp(o,"-nouci"))noucl=1;else if(!strcmp(o,"-uciwait"))uciwait=1;else if(!strcmp(o,"-reumb"))reumax=(atoi(ARG)<<20)-1;else die("unknown option",o);}
   char ex[1024]={0},dir[1100];if(readlink("/proc/self/exe",ex,1000)<0)ex[0]=0;char*sl=strrchr(ex,'/');if(sl)*sl=0;snprintf(dir,sizeof dir,"%s/../roms",ex);
   rom(dir,"basic-901226-01.bin",BAS,8192);rom(dir,"kernal-901227-03.bin",KER,8192);rom(dir,"chargen-901225-01.bin",CHR,4096);
   if(!noreu)REU=calloc(1,1<<24);if(xreu){char fn[256];unsigned ad;sscanf(xreu,"%[^:]:%x",fn,&ad);FILE*z=fopen(fn,"rb");if(!z)die("reu",fn);fread(REU+ad,1,(1<<24)-ad,z);fclose(z);}
