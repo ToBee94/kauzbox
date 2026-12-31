@@ -39,6 +39,7 @@ len: .res 3
 cnt: .res 2
 lp: .res 1
 .segment "LOWBSS"
+keys: .res 1                 ; neu gedrueckte Knoepfe, werden bitweise abgearbeitet
 gfxon: .res 1
 base: .res 1                 ; REU-Bank des Songs: $01 Demo, $20/$30 Handy
 mode: .res 1                 ; 0 SID, 1 Original
@@ -156,23 +157,23 @@ control: jsr k_players
 : ora k_pnew,x
  dex
  bpl :-
- sta t0
- lsr t0
+ sta keys
+ lsr keys
  bcc :+
  jsr c_up
-: lsr t0
+: lsr keys
  bcc :+
  jsr c_dn
-: lsr t0
+: lsr keys
  bcc :+
  jsr c_insm
-: lsr t0
+: lsr keys
  bcc :+
  jsr c_insp
-: lsr t0
+: lsr keys
  bcc :+
  jsr c_mode
-: lsr t0
+: lsr keys
  bcc :+
  jsr c_pause
 : lda k_key

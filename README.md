@@ -4,7 +4,7 @@ Zehn eigenständige Programme für den **C64 Ultimate** und das **Ultimate 64**:
 Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64 und spielen mit, ohne App. Wer das nächste Programm lädt, bleibt im selben Raum.
 
 > **Stand:** Prototypen, im Bau. Geprüft ist bisher nur im Emulator, noch nicht auf echter Hardware.
-> Spielbar sind Rattenfänger, Alibi, Kauzplanet, Sidify, Wobblers, Home Street '85 und Sixteen Idiots. Die übrigen drei folgen.
+> Spielbar sind acht Programme. Two Decks und 38911 folgen.
 
 ![Rattenfänger, Alibi, Kauzplanet, Sidify und Wobblers im Emulator](docs/bilder.png)
 
@@ -61,6 +61,12 @@ Die Domain steht in `compose.yml` (`c64.fuewa.systems`), ändern mit `DOMAIN=...
 Die Programme lädt man von der Startseite des Servers. Er trägt dabei seine Adresse in die PRG-Dateien ein. Am C64 lässt sie sich mit F5 ändern.
 
 Im Heimnetz ohne Docker: `cd server && npm ci && node server.js`, dann `http://<Rechner>:8080` öffnen.
+
+![Six Throats: zwei Eulen singen](docs/throats.png)
+
+Zum Anhören, im Emulator aufgenommen: [Six Throats](docs/ton/throats.mp3), [Sidify](docs/ton/sidify.mp3). Six Throats trifft Vokale und Melodie gut, ganze Sätze versteht man nur mit dem Text auf dem Bildschirm.
+
+![Sidify beim Nachspielen](docs/sidify.png)
 
 ## Kartendaten in Home Street '85
 
