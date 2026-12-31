@@ -1,1 +1,70 @@
-# kauzbox
+# Kauzbox 🦉
+
+Zehn eigenständige Programme für den **C64 Ultimate** und das **Ultimate 64**: 48 MHz, zwei SIDs, 16 MB REU.
+Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64 und spielen mit, ohne App. Wer das nächste Programm lädt, bleibt im selben Raum.
+
+> **Stand:** Prototypen, im Bau. Geprüft ist bisher nur im Emulator, noch nicht auf echter Hardware.
+
+## Die Programme
+
+| | Programm | Datei | Worum es geht |
+|---|---|---|---|
+| 1 | Rattenfänger | `ratten` | Tausende Ratten folgen deiner Flöte auf dem SID |
+| 2 | Alibi | `alibi` | Eine Stadt lebt einen Tag, einer wird ermordet, du spulst zurück |
+| 3 | Kauzplanet | `planet` | Ein 3D-Planet, der seinen Spielern gehört |
+| 4 | Sidify | `sidify` | Der C64 spielt eine Aufnahme als SID-Tune nach |
+| 5 | Six Throats | `throats` | Zwei SIDs singen deine Stimme nach, ohne Samples |
+| 6 | Wobblers | `wobblers` | Gemalte Wesen lernen laufen |
+| 7 | 38911 | `spuk` | In deinem C64 steckt ein verfluchter C64 |
+| 8 | Two Decks | `decks` | DJ-Pult mit einem SID-Tune pro Deck |
+| 9 | Home Street '85 | `street` | Mit dem BMX durch deine Straße |
+| 10 | Sixteen Idiots | `idiots` | 16 Handys, 16 Gesichter, eine Arena |
+
+Alle laufen auch ohne Server mit Joystick in Port 2 (oder W A S D + J). RUN/STOP halten führt zurück in den Vorraum.
+
+## Einstellungen am C64 Ultimate
+
+| Einstellung | Wert |
+|---|---|
+| RAM Expansion Unit | Enabled, 16 MB |
+| Command Interface | Enabled |
+| Turbo Control | U64 Turbo Registers |
+| System Mode | PAL |
+| SID 1 / SID 2 | `$D400` / `$D420` |
+
+Zu jedem Programm gehört eine gleichnamige `.cfg` (Vorlage: `tools/kauz.cfg.txt`). Ab Firmware 1.2.0 lädt der C64 Ultimate sie laut Changelog beim Start von selbst. Die SID-Adressen stehen nicht darin, sie sind ab Werk so eingestellt.
+Das Programm misst beim Start das Tempo und wählt 48 MHz, auf dem Ultimate 64 Stufe 15 und auf dem C64 Ultimate Stufe 14.
+
+## Server mit Docker
+
+```sh
+docker compose --profile https up -d --build
+```
+
+Das startet den Server und Caddy, der das HTTPS-Zertifikat holt. Hinter einem eigenen Proxy ohne `--profile https` starten und die Domain mit WebSocket auf Port 8080 leiten.
+
+| Port | Wofür |
+|---|---|
+| 80, 443 | Handys |
+| 6464 | C64 Ultimate, direktes TCP. Geht nicht durch einen HTTP-Proxy, bei Cloudflare also „DNS only“ |
+
+Die Domain steht in `compose.yml` (`c64.fuewa.systems`), ändern mit `DOMAIN=...` in einer Datei `.env`.
+Die Programme lädt man von der Startseite des Servers. Er trägt dabei seine Adresse in die PRG-Dateien ein. Am C64 lässt sie sich mit F5 ändern.
+
+Im Heimnetz ohne Docker: `cd server && npm ci && node server.js`, dann `http://<Rechner>:8080` öffnen.
+
+## Bauen und testen
+
+Benötigt: [cc65](https://cc65.github.io), gcc, Python 3 mit numpy und Pillow, Node 22.
+
+```sh
+gcc -O3 -w -o emu/u64 emu/u64.c -lm
+python3 tools/build.py            # Ergebnis in dist/
+cd server && npm ci && npm test   # echter Server, Emulator und Test-Handys
+```
+
+Wie man ein Programm schreibt: `docs/API.md`. Das Netzprotokoll: `docs/PROTOKOLL.md`.
+
+## Herkunft
+
+Intro, Schrift, Klangtreiber und der Emulator stammen aus [Nachtfalter Ultimate](https://github.com/ToBee94/nachtfalter) von Kauzbau Studios.

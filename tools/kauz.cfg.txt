@@ -1,0 +1,10 @@
+# Einstellungen fuer Kauzbau-Programme auf C64 Ultimate / Ultimate 64.
+# Liegt die Datei gleichnamig neben dem PRG, laedt der C64 Ultimate (ab Firmware 1.2.0) sie beim Start von selbst.
+[C64 and Cartridge Settings]
+RAM Expansion Unit=Enabled
+REU Size=16 MB
+Command Interface=Enabled
+
+[U64 Specific Settings]
+System Mode=PAL
+Turbo Control=U64 Turbo Registers

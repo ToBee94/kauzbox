@@ -1,0 +1,8 @@
+node_modules/
+build/
+server/data/
+emu/u64
+dist/*.lbl
+dist/test.prg
+__pycache__/
+.env

@@ -1,0 +1,32 @@
+# Start:            docker compose --profile https up -d --build     (mit eigenem HTTPS-Zertifikat ueber Caddy)
+# Hinter eigenem    docker compose up -d --build                     (Proxy leitet https://DOMAIN auf Port 8080, WebSocket erlaubt)
+# Proxy:
+services:
+  kauzbox:
+    build: .
+    image: kauzbox-server
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://${DOMAIN:-c64.fuewa.systems}
+      C64_HOST: ${DOMAIN:-c64.fuewa.systems}
+      TRUST_PROXY: "1"
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "6464:6464"          # C64 Ultimate: direktes TCP, geht nicht ueber einen HTTP-Proxy
+    volumes:
+      - daten:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-c64.fuewa.systems} --to kauzbox:8080
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy:/data
+volumes:
+  daten:
+  caddy:
