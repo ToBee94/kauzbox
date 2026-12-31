@@ -4,11 +4,13 @@ Zehn eigenständige Programme für den **C64 Ultimate** und das **Ultimate 64**:
 Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64 und spielen mit, ohne App. Wer das nächste Programm lädt, bleibt im selben Raum.
 
 > **Stand:** Prototypen, im Bau. Geprüft ist bisher nur im Emulator, noch nicht auf echter Hardware.
-> Spielbar sind Rattenfänger, Alibi, Kauzplanet, Sidify, Wobblers und Sixteen Idiots. Die übrigen vier folgen.
+> Spielbar sind Rattenfänger, Alibi, Kauzplanet, Sidify, Wobblers, Home Street '85 und Sixteen Idiots. Die übrigen drei folgen.
 
 ![Rattenfänger, Alibi, Kauzplanet, Sidify und Wobblers im Emulator](docs/bilder.png)
 
 ![Sixteen Idiots: Eisscholle, Bombe, Zwischenstand](docs/idiots.png)
+
+![Home Street '85: Hamburg, Rathausmarkt, Kartendaten von OpenStreetMap-Mitwirkenden](docs/street.png)
 
 ## Die Programme
 
@@ -59,6 +61,10 @@ Die Domain steht in `compose.yml` (`c64.fuewa.systems`), ändern mit `DOMAIN=...
 Die Programme lädt man von der Startseite des Servers. Er trägt dabei seine Adresse in die PRG-Dateien ein. Am C64 lässt sie sich mit F5 ändern.
 
 Im Heimnetz ohne Docker: `cd server && npm ci && node server.js`, dann `http://<Rechner>:8080` öffnen.
+
+## Kartendaten in Home Street '85
+
+Häuser und Straßen kommen von [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap-Mitwirkende, ODbL). Der Server schickt die eingegebene Adresse an Nominatim und die auf etwa 100 m gerundete Koordinate an einen Overpass-Dienst. Er speichert nur die Karte, nicht die Adresse. Eigene Dienste stellt man mit `NOMINATIM_URL` und `OVERPASS_URL` ein (bei Overpass mehrere mit Komma).
 
 ## Bauen und testen
 
