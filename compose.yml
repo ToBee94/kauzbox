@@ -1,10 +1,11 @@
-# Start:            docker compose --profile https up -d --build     (mit eigenem HTTPS-Zertifikat ueber Caddy)
-# Hinter eigenem    docker compose up -d --build                     (Proxy leitet https://DOMAIN auf Port 8080, WebSocket erlaubt)
-# Proxy:
+# Start mit HTTPS-Zertifikat ueber Caddy:   docker compose --profile https up -d
+# Hinter eigenem Proxy:                     docker compose up -d      (Proxy leitet https://DOMAIN auf Port 8080, WebSocket erlaubt)
+# Neue Version holen:                       docker compose pull
+# Selbst bauen statt laden:                 --build anhaengen
 services:
   kauzbox:
     build: .
-    image: kauzbox-server
+    image: ghcr.io/tobee94/kauzbox:latest
     restart: unless-stopped
     environment:
       PUBLIC_URL: https://${DOMAIN:-c64.fuewa.systems}

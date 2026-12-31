@@ -38,10 +38,12 @@ Das Programm misst beim Start das Tempo und wählt 48 MHz, auf dem Ultimate 64 S
 ## Server mit Docker
 
 ```sh
-docker compose --profile https up -d --build
+docker compose --profile https up -d
 ```
 
-Das startet den Server und Caddy, der das HTTPS-Zertifikat holt. Hinter einem eigenen Proxy ohne `--profile https` starten und die Domain mit WebSocket auf Port 8080 leiten.
+Das fertige Image kommt aus der GitHub-Registry (`ghcr.io/tobee94/kauzbox`, für PC und Raspberry Pi) und wird bei jeder Änderung auf `main` neu gebaut. Es reicht, `compose.yml` auf den Server zu kopieren. Selbst bauen: `--build` anhängen. Neue Version: `docker compose pull`, dann neu starten.
+
+Der Befehl startet den Server und Caddy, der das HTTPS-Zertifikat holt. Hinter einem eigenen Proxy ohne `--profile https` starten und die Domain mit WebSocket auf Port 8080 leiten.
 
 | Port | Wofür |
 |---|---|
