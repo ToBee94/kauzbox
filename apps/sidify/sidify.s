@@ -87,6 +87,7 @@ app_start: ldx #0
  lda #$ff
  sta title+20
  jsr sidtest
+ jsr hinit
  jsr prepscreen
  jsr synth                   ; Demo aufnehmen (laenge -> len)
  jsr prep
@@ -115,7 +116,8 @@ main: jsr k_frame
 ; ------------------------------------------------------------ Position
 OFFO=2304
 LOOK=1600
-rewind: lda #<(65536-LOOK)
+rewind: jsr hstop
+ lda #<(65536-LOOK)
  sta pos
  lda #>(65536-LOOK)
  sta pos+1
@@ -125,8 +127,14 @@ rewind: lda #<(65536-LOOK)
  sta playing
  jmp trreset
 advance: lda playing
- beq adv9
- lda mode
+ bne :+
+ jmp hstop
+: jsr hfsel
+ bcs :+
+ jsr hfeed
+ bcs adv1
+ bcc adv2
+: lda nmon
  beq adv1
  jsr feed                    ; Original: Ring fuellen, pos wandert mit der Tonausgabe
  jmp adv2
@@ -150,10 +158,11 @@ adv2: lda pos+2
  lda pos+2
  sbc len+2
  bcc adv9
- sta pos+2                   ; Ende: von vorn, nahtlos
+ sta pos+2
  stx pos
  sty pos+1
- lda loopf
+ jsr hstop
+ lda loopf                   ; Ende: von vorn, nahtlos
  bne adv9
  lda #0
  sta playing
@@ -197,9 +206,25 @@ control: jsr k_players
  cmp #'L'|$80
  jeq c_loop
  cmp #'S'|$80
- bne :+
- jmp c_sids
+ jeq c_sids
+ cmp #'+'|$80
+ beq c_vu
+ cmp #'-'|$80
+ beq c_vd
 : rts
+c_vu: ldx mode               ; Gesang oder Original lauter, leiser
+ beq :-
+ lda ovol-1,x
+ cmp #7
+ bcs :-
+ inc ovol-1,x
+ jmp hvol
+c_vd: ldx mode
+ beq :-
+ lda ovol-1,x
+ beq :-
+ dec ovol-1,x
+ jmp hvol
 c_up: lda trans
  cmp #24
  bcs :+
@@ -228,6 +253,8 @@ c_mode: lda mode              ; reihum: SID, SID + Gesang, Original, soweit vorh
  lda t1
  bcs :-
 c_setm: sta t1
+ ldx #1
+ stx mtouch
  jsr modeok
  bcs :+
  lda t1
@@ -240,11 +267,9 @@ nextm: .byte 2,0,1
 c_sids: lda sids             ; zweiten SID von Hand zu- oder abschalten
  eor #3
  sta sids
- cmp #2
- beq :+
- lda mode
- cmp #2
- bne :+
+ lda mode                    ; Gesang mit 4 Bit braucht beide
+ jsr modeok
+ bcc :+
  lda #0
  sta mode
 : jsr k_sidoff
@@ -285,8 +310,8 @@ usesong: sta base
  bcc :+
  lda #0
  sta mode
- jsr setmode
-: jsr loadlen
+: jsr setmode
+ jsr loadlen
  lda base
  cmp #1
  beq settitle_demo
@@ -321,8 +346,8 @@ loadlen: lda #$91
  sta k_n
  pla
  jmp dma
-dma: sta t5                  ; wie k_fetch, aber in Stuecken, solange die Tonausgabe laeuft
- lda mode
+dma: sta t5                  ; wie k_fetch, aber in Stuecken, solange die Tonausgabe ueber NMI laeuft
+ lda nmon
  bne :+
  lda k_n+1
  ldx k_n
@@ -391,6 +416,7 @@ dmago: stx $df07
 .include "trans.s"
 .include "noten.s"
 .include "play.s"
+.include "hifi.s"
 .include "disp.s"
 .include "netz.s"
 .segment "RODATA"

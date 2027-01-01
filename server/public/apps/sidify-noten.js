@@ -79,7 +79,7 @@ function basslinie(M, T, grid, S, seg, tun) {
   return { sal, ch };
 }
 const QU = [[0, 4, 7], [0, 3, 7], [0, 4, 7, 10], [0, 3, 7, 10], [0, 4, 7, 11], [0, 5, 7], [0, 3, 7, 10, 14]];
-const P = { vf: .9, vs: 1, vb: 45, vz: .35, ak: 1.8, kw: .5, q9: 0, b5: .2, bl: 1, b1: .55, b2: .9, b3: .7, bu: 1, bw: 5, cw: 3.5, ex: 1.15, hd: .85, h1: 1, ce: 2, rest: .25, sk: .15, mid: .8, rc: .5, nc: .25 };
+const P = { vf: .9, vs: 1, vb: 45, vz: .35, ak: 1.8, kw: .08, q9: 0, b5: .2, bl: 1, b1: .55, b2: .9, b3: .7, bu: 1, bw: 5, cw: 3.5, ex: 1.15, hd: .85, h1: 1, ce: 2, rest: .25, sk: .15, mid: .8, rc: .5, nc: .25 };
 export const param = o => Object.assign(P, o);
 export function analyse(L, R, melde = () => {}) {
   const N = Math.min(L.length, R.length), M = new Float32Array(N), D = new Float32Array(N); let pk = 1e-6;
@@ -193,5 +193,60 @@ export function gesang(r) {
   let env = 0; const all = quant(Float32Array.from(y, Math.abs).filter((_, i) => i % 7 === 0), .98) + 1e-6, u = new Uint8Array(l); for (let i = 0; i < l; i++) { const v = Math.abs(y[i + 40] || 0); env = v > env ? env + (v - env) * .05 : env * .9996; u[i] = Math.max(0, Math.min(255, Math.round(128 + 100 * y[i] / Math.max(env, all * .3)))); }
   return { u8: u, roh: y };
 }
+// ---------------------------------------------------------------- 16 Bit fuer den Sampler im Ultimate (apps/sidify/hifi.s): 4 Bit je Wert, 64 Stufen
+const STUFE = Int32Array.from({ length: 64 }, (_, i) => Math.round(16 * (32700 / 16) ** (i / 63))), WEITER = [-1, -1, 0, 0, 1, 2, 3, 4];
+const NEXT = new Uint8Array(512), SCHRITT = new Int32Array(512); for (let k = 0; k < 64; k++) for (let m = 0; m < 8; m++) { NEXT[k * 8 + m] = Math.max(0, Math.min(63, k + WEITER[m])); SCHRITT[k * 8 + m] = (STUFE[k] >> 3) + m * (STUFE[k] >> 2); }
+function packer(x, grenze) {                                                // x in 16-Bit-Werten; nib() packt den naechsten Wert, einen Schritt voraus geschaut
+  let p = 0, k = 0, i = 0; const n = x.length;
+  return { stand: () => [p & 255, p >> 8 & 255, k, 0], ist: () => p, nib() {
+    const v = x[i] || 0, w = i + 1 < n ? x[i + 1] : 0, e = v - p, s = e < 0 ? 8 : 0, g = s ? -1 : 1, m0 = Math.max(0, Math.min(7, Math.round((Math.abs(e) - (STUFE[k] >> 3)) / (STUFE[k] >> 2)))); let best = 1e18, bm = 0, bp = p; i++;
+    for (let m = Math.max(0, m0 - 1); m <= Math.min(7, m0 + 1); m++) { const q = p + g * SCHRITT[k * 8 + m]; if (q > grenze || q < -grenze) continue; const k2 = NEXT[k * 8 + m], a = Math.abs(w - q), m2 = Math.max(0, Math.min(7, Math.round((a - (STUFE[k2] >> 3)) / (STUFE[k2] >> 2)))), r = a - SCHRITT[k2 * 8 + m2], c = (v - q) * (v - q) + .7 * r * r; if (c < best) { best = c; bm = m; bp = q; } }
+    if (best === 1e18) { const q = p + (p > 0 ? -1 : 1) * SCHRITT[k * 8]; p = q; k = NEXT[k * 8]; return q < p ? 8 : p > 0 ? 8 : 0; }
+    p = bp; k = NEXT[k * 8 + bm]; return s | bm;
+  } };
+}
+const TIEF = (() => { const n = 63, c = (n - 1) / 2, h = Float64Array.from({ length: n }, (_, i) => { const t = i - c, w = .42 - .5 * Math.cos(2 * Math.PI * (i + 1) / (n + 1)) + .08 * Math.cos(4 * Math.PI * (i + 1) / (n + 1)); return w * (t ? Math.sin(Math.PI * t * .47) / (Math.PI * t) : .47); }); const s = h.reduce((a, b) => a + b); return h.map(v => v / s); })();
+export function halb(x) { const n = x.length >> 1, y = new Float32Array(n), c = 31; for (let i = 0; i < n; i++) { let s = 0; const o = 2 * i - c; for (let j = Math.max(0, -o), e = Math.min(63, x.length - o); j < e; j++) s += TIEF[j] * x[o + j]; y[i] = s; } return y; }
+const VOR = 2;                                                              // der C64 rechnet die Zwischenwerte mit zwei Werten Verzug
+export function packeGesang(y, bl) {                                        // y: 16 kHz, hoechstens +-16000
+  const x = new Float32Array(bl * 256); x.set(y.subarray(VOR, VOR + x.length)); const e = packer(x, 16200), o = new Uint8Array(bl * 132);
+  for (let b = 0, q = 0; b < bl; b++) { o.set(e.stand(), q); q += 4; for (let i = 0; i < 128; i++) o[q++] = e.nib() << 4 | e.nib(); } return o;
+}
+export function packeOriginal(L, R, bl) {                                   // L, R: 32 kHz
+  const n = Math.min(L.length, bl * 512), M = new Float32Array(bl * 512), D = new Float32Array(bl * 512); let pk = 1e-6, sk = 1e-6; for (let i = 0; i < n; i++) { M[i] = (L[i] + R[i]) / 2; D[i] = (L[i] - R[i]) / 2; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); }
+  const S = halb(D); for (const v of S) sk = Math.max(sk, Math.abs(v)); let g = Math.min(29500 / pk, 15000 / sk);
+  for (let v = 0; ; v++) {
+    const a = packer(M.map(x => x * g), 32700), x = new Float32Array(bl * 256); for (let i = 0; i < x.length - VOR; i++) x[i] = S[i + VOR] * g; const c = packer(x, 16200), o = new Uint8Array(bl * 392), h = [0, 0, 0, 0], m = new Int32Array(512); let q = 0, mx = 0;
+    for (let b = 0; b < bl; b++) {
+      o.set(a.stand(), q); o.set(c.stand(), q + 4); q += 8; for (let i = 0; i < 256; i++) { const u = a.nib(); m[2 * i] = a.ist(); o[q++] = u << 4 | a.nib(); m[2 * i + 1] = a.ist(); }
+      for (let i = 0; i < 256; i++) { const u = c.nib(); if (i & 1) o[q++] |= u; else o[q] = u << 4; h.shift(); h.push(c.ist()); const s0 = Math.abs(h[1]), s1 = Math.abs((9 * (h[1] + h[2]) - h[0] - h[3]) / 16); mx = Math.max(mx, Math.abs(m[2 * i]) + s0, Math.abs(m[2 * i + 1]) + s1); }
+    }
+    if (mx < 32760 || v > 5) return o; g *= 32000 / mx;
+  }
+}
+// Gesang fuer 16 Bit: die Stimme voll, der Rest der Mitte leise darunter, damit nichts pumpt und blubbert
+export function stimme(r, rest = .28) {
+  const { a } = r, { M, D, PF, PA, PC, gesang: gv, S, seg, T, tun } = a, n = 1024, hop = 256, w = hann(n), f = fftPlan(n), N = M.length, o = new Float32Array(N + n), F0 = new Float64Array(T), sm = new Float64Array(n / 2);
+  for (let s = 0; s < S; s++) if (gv[s]) { const [x, z] = seg(s); for (let t = x; t < z; t++) { let b = 0, best = gv[s] + tun; for (const h of [1, 2, 3]) for (let i = 0; i < PF[t].length; i++) { const m = PF[t][i] - 12 * Math.log2(h), d = Math.abs(m - gv[s] - tun), v = PA[t][i] * PC[t][i] * (1 - d / 2); if (d < P.vf && v > b) { b = v; best = m; } } F0[t] = hz(best); } }
+  const re = new Float64Array(n), im = new Float64Array(n), mr = new Float64Array(n), mi = new Float64Array(n), d1 = SR / n; let ges = 0;
+  for (let t = 0; t * hop < N; t++) {
+    const p = t * hop - n / 2, g = F0[Math.min(T - 1, Math.round(t * hop / H))]; ges += ((g ? 1 : 0) - ges) * .4;
+    for (let i = 0; i < n; i++) { const j = p + i, v = j >= 0 && j < N; re[i] = v ? M[j] * w[i] : 0; im[i] = v ? D[j] * w[i] : 0; } f(re, im); mr.fill(0); mi.fill(0);
+    for (let k = 1; k < n / 2; k++) {
+      const q = n - k, xr = (re[k] + re[q]) / 2, xi = (im[k] - im[q]) / 2, yr = (im[k] + im[q]) / 2, yi = (re[q] - re[k]) / 2, m = Math.hypot(xr, xi), s = Math.hypot(yr, yi), F = k * d1, mitte = Math.max(0, 1 - P.vs * s / (m + 1e-9));
+      let v = 0; if (g) { const h = Math.max(1, Math.round(F / g)), dv = Math.abs(F - h * g); v = Math.exp(-.5 * (dv / (P.vb * 1.15 + h * g * .014)) ** 2); } if (F > 2500) v = Math.max(v, .85 * ges);
+      const gw = F < 110 ? 0 : mitte * (rest + (1 - rest) * v) * Math.min(1, (F - 90) / 80); sm[k] = gw > sm[k] ? sm[k] + (gw - sm[k]) * .8 : sm[k] + (gw - sm[k]) * .45; mr[k] = xr * sm[k]; mi[k] = -xi * sm[k]; mr[q] = mr[k]; mi[q] = -mi[k];
+    }
+    f(mr, mi); for (let i = 0; i < n; i++) if (p + i >= 0) o[p + i] += mr[i] / n * w[i] * (hop / n) * 8 / 3;
+  }
+  const y = o.subarray(0, N), all = quant(Float32Array.from(y, Math.abs).filter((_, i) => i % 7 === 0), .97) + 1e-6; let env = all * .5; const z = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const v = Math.abs(y[Math.min(N - 1, i + 80)]); env = v > env ? env + (v - env) * .01 : env + (v - env) * .0002; const u = y[i] * (all / Math.max(env, all * .25)) ** .5 / all * .55; z[i] = 15500 * Math.tanh(u); }     // sanft verdichten, weich begrenzen
+  return z;
+}
+export function alles32(L, R, hifi, melde = () => {}) {                       // 32 kHz stereo hinein
+  const bl = Math.floor(L.length / 2560) * 5, n = bl * 512; L = L.subarray(0, n); R = R.subarray(0, n); const l = halb(L), q = halb(R), r = partitur(l, q, p => melde(p * (hifi ? .75 : .85))), o = { bytes: r.bytes, bpm: r.a.tp.bpm, key: Array.from(r.a.key) };
+  if (!hifi) { o.gesang = gesang(r).u8; melde(1); return o; } r.a.mm = r.a.ms = r.a.hm = null;
+  o.hgesang = packeGesang(stimme(r), bl); melde(.9); o.horig = packeOriginal(L, R, bl); melde(1); return o;
+}
 export function alles(L, R, melde = () => {}) { const r = partitur(L, R, p => melde(p * .85)), g = gesang(r); melde(1); return { bytes: r.bytes, gesang: g.u8, bpm: r.a.tp.bpm, key: Array.from(r.a.key) }; }
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = e => { try { const r = alles(e.data[0], e.data[1], p => self.postMessage({ p })); self.postMessage(r, [r.bytes.buffer, r.gesang.buffer]); } catch (x) { self.postMessage({ fehler: String(x) }); } };
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = e => { try { const r = alles32(e.data[0], e.data[1], e.data[2], p => self.postMessage({ p })); self.postMessage(r, [r.bytes.buffer, ...['gesang', 'hgesang', 'horig'].filter(k => r[k]).map(k => r[k].buffer)]); } catch (x) { self.postMessage({ fehler: String(x) }); } };

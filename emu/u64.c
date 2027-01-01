@@ -21,6 +21,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 static u8 R[65536],BAS[8192],KER[8192],CHR[4096],COL[1024];
 static u8 *rdp[256],*wrp[256];            /* page tables, NULL = slow path */
 static u8 *REU;static char*xreu; static int noreu;
+/* Ultimate Audio, $DF20-$DFFF (fpga/io/sampler/vhdl_source/sampler2.vhd): 7 voices, 6.25 MHz rate clock, two fetch slots at 8.33 MHz per 16 bit sample */
+typedef struct{u8 r[32];u32 pos;double t;int st;short out;}Smp;static Smp smp[8];static u8 smpirq;static int nosmp=1;static float smpvol=1;
 static u16 PC; static u8 A,X,Y,S=0xff,fN,fV,fD,fI=1,fZ,fC;
 static u8 pdir,pdat; static int iomap;    /* iomap: 1 = I/O visible at $D000 */
 static i64 busc; static int fast=1,ratio=1,ba,nostall; static u8 d031;
@@ -74,12 +76,20 @@ static float sidout(Sid*s){float in=0,dir=0;for(int i=0;i<3;i++){Voice*v=&s->v[i
   s->lp+=s->f*s->bp;float hp=in-s->lp-s->q*s->bp;s->bp+=s->f*hp;
   if(s->mv&0x10)dir+=s->lp;if(s->mv&0x20)dir+=s->bp;if(s->mv&0x40)dir+=hp;
   return dir*(s->mv&15)*(1.f/15);}
+static u32 smpn(Smp*v,int o){return v->r[o]<<16|v->r[o+1]<<8|v->r[o+2];}
+static void smpstep(double us,float*l,float*r){for(int i=1;i<8;i++){Smp*v=&smp[i];int c=v->r[0],w=c&0x30;
+    if(v->st==0){if(c&1){v->st=1;v->pos=0;v->t=0;v->out=0;}}
+    else if(v->st==1){if(!(c&3))v->st=0;else{v->t-=us;while(v->st==1&&v->t<=0){u32 a=((v->r[4]&3)<<24|smpn(v,5))-0x1000000+v->pos;short x=0;if(a<0x1000000&&REU)x=w?(short)(REU[a]|REU[(a+1)&0xffffff]<<8):(short)(REU[a]<<8);
+          v->out=x;v->pos+=w?(c&64?4:2):(c&64?2:1);v->t+=((v->r[14]<<8|v->r[15])+1)/6.25+(w?2:1)*.12;
+          if(v->pos==smpn(v,0x15)&&(c&3)==3)v->pos=smpn(v,0x11);else if(v->pos==smpn(v,9)){v->st=2;if(c&4)smpirq|=1<<i;}}}}
+    else if(!(c&1))v->st=0;
+    int p=v->r[2]&15;float o=v->out*(float)((v->r[1]&63)/32.f);*l+=o*(p<8?7:15-p);*r+=o*(p<8?p:7);}}
 static void sidrun(void){ /* catch up to busc */
-  while(sidt<busc){sidclock(&sid[0]);sidclock(&sid[1]);sidt++;
+  while(sidt<busc){sidclock(&sid[0]);sidclock(&sid[1]);sidt++;static float sl,sr;if(!nosmp&&!(sidt&3)){sl=sr=0;smpstep(4e6/CLK,&sl,&sr);}
     if(wav&&frame>=0&&!(sidt&3)){float o0=sidout(&sid[0]),o1=sidout(&sid[1]);const double st=4*SR/CLK;double n=sphase+st;
-      if(n>=1){float w=(float)((1-sphase)/st);short b[2];float in[2]={o0,o1};
+      if(n>=1){float w=(float)((1-sphase)/st);short b[2];float in[2]={o0,o1},sm[2]={sl,sr};
         for(int k=0;k<2;k++){Sid*q=&sid[k];float y=(q->sum+in[k]*w)*(float)st;q->sum=in[k]*(1-w);
-          q->dcy=y-q->dcx+0.9995f*q->dcy;q->dcx=y;float z=q->dcy*(17000.f/(2.2f*522240));b[k]=z>32767?32767:z<-32768?-32768:(short)z;}
+          q->dcy=y-q->dcx+0.9995f*q->dcy;q->dcx=y;float z=q->dcy*(17000.f/(2.2f*522240))+sm[k]*(1.f/32)*smpvol;b[k]=z>32767?32767:z<-32768?-32768:(short)z;}
         fwrite(b,2,2,wav);wavn++;sphase=n-1;}
       else{sid[0].sum+=o0;sid[1].sum+=o1;sphase=n;}}}}
 static void sidwr(int k,int r,u8 x){sidrun();Sid*s=&sid[k];s->r[r]=x;if(sidlog&&frame>=0)fprintf(sidlog,"%d %lld %d %02X %02X\n",frame,busc,k,r,x);
@@ -273,7 +283,7 @@ static u8 iord(u16 a){int p=a>>8&15;
   if(p<8)return sidrd(a>>5&1,a&31);
   if(p<12)return COL[a&1023]|0xf0;
   if(p==12)return ciard(&c1,a&15);if(p==13)return ciard(&c2,a&15);
-  if(p==15){if((a&255)>=0x1c&&(a&255)<0x20)return ucird((a&255)-0x1c);if((a&255)<0x20)return reurd(a&31);}return 255;}
+  if(p==15){if((a&255)>=0x1c&&(a&255)<0x20)return ucird((a&255)-0x1c);if((a&255)<0x20)return reurd(a&31);if(!nosmp){sidrun();return a&1?0x10:smpirq;}}return 255;}
 static void iowr(u16 a,u8 v){int p=a>>8&15;
   if(p<4){int r=a&63;if(r<0x2f){if(r==0x19){irr&=~v;irqupd();return;}if(r==0x1e||r==0x1f)return;vic[r]=v;
       if(r==0x11||r==0x12){rcmp=vic[0x12]|(vic[0x11]&128)<<1;rascheck();}if(r==0x1a)irqupd();return;}
@@ -284,6 +294,7 @@ static void iowr(u16 a,u8 v){int p=a>>8&15;
   if(p<12){COL[a&1023]=v&15;return;}
   if(p==12){ciawr(&c1,a&15,v);return;}if(p==13){ciawr(&c2,a&15,v);return;}
   if(p==15&&(a&255)>=0x1c&&(a&255)<0x20){uciwr((a&255)-0x1c,v);return;}
+  if(p==15&&(a&255)>=0x20&&!nosmp){sidrun();int k=a>>5&7,o=a&31;if(o==31){if(v==255)smpirq=0;else if(v&1)smpirq&=~(1<<k);}else smp[k].r[o]=v;return;}
   if(p==15&&(a&255)<11&&!noreu){reuwr(a&31,v);return;}if(frame>=0)warnw(a,v);}
 static u8 rdraw(u16 a){u8*p=rdp[a>>8];return p?p[a&255]:iord(a);}
 static void wrraw(u16 a,u8 v){if(a<2){if(a)pdat=v;else pdir=v;memmap();return;}if(iomap&&(a>>12)==13)iowr(a,v);else R[a]=v;}
@@ -471,7 +482,7 @@ int main(int n,char**v){
     else if(!strcmp(o,"-prof"))loadlabels(ARG);
     else if(!strcmp(o,"-sid")){char*a=ARG;sidlog=fopen(a,"w");if(!sidlog)die("cannot write",a);}
     else if(!strcmp(o,"-noreu"))noreu=1;else if(!strcmp(o,"-reu")){xreu=v[++i];}else if(!strcmp(o,"-brk"))allowbrk=1;else if(!strcmp(o,"-rt")){realtime=1;}else if(!strcmp(o,"-c64u")){static const u8 t[16]={1,2,3,4,6,8,10,12,14,16,20,24,32,40,48,64};memcpy(speeds,t,16);}
-    else if(!strcmp(o,"-reufast"))reufast=4;else if(!strcmp(o,"-nouci"))noucl=1;else if(!strcmp(o,"-uciwait"))uciwait=1;else if(!strcmp(o,"-kbslow"))kbslow=atoi(ARG);else if(!strcmp(o,"-reumb"))reumax=(atoi(ARG)<<20)-1;else die("unknown option",o);}
+    else if(!strcmp(o,"-reufast"))reufast=4;else if(!strcmp(o,"-ua"))nosmp=0;else if(!strcmp(o,"-uavol"))smpvol=atof(ARG);else if(!strcmp(o,"-nouci"))noucl=1;else if(!strcmp(o,"-uciwait"))uciwait=1;else if(!strcmp(o,"-kbslow"))kbslow=atoi(ARG);else if(!strcmp(o,"-reumb"))reumax=(atoi(ARG)<<20)-1;else die("unknown option",o);}
   char ex[1024]={0},dir[1100];if(readlink("/proc/self/exe",ex,1000)<0)ex[0]=0;char*sl=strrchr(ex,'/');if(sl)*sl=0;snprintf(dir,sizeof dir,"%s/../roms",ex);
   rom(dir,"basic-901226-01.bin",BAS,8192);rom(dir,"kernal-901227-03.bin",KER,8192);rom(dir,"chargen-901225-01.bin",CHR,4096);
   if(!noreu)REU=calloc(1,1<<24);if(xreu){char fn[256];unsigned ad;sscanf(xreu,"%[^:]:%x",fn,&ad);FILE*z=fopen(fn,"rb");if(!z)die("reu",fn);fread(REU+ad,1,(1<<24)-ad,z);fclose(z);}

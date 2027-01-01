@@ -47,6 +47,7 @@ Double-buffered bitmaps that work: bitmap `$6000` + screen `$4000` or `$5C00` (b
 | `k_key` | newly pressed key: 1 up 2 down 3 left 4 right 5 RETURN 6 DEL 7 F1 8 F3 9 F5 10 F7, else screen code or `$80` (`cmp #'A'\|$80`). `k_keymode`=1: keys do not act as joystick |
 | `k_frm` | frame counter (IRQ) |
 | `k_irqv` | IRQ vector, A/X/Y already saved. End your handler with `jmp k_irqdef` (counts a frame) or `jmp k_irqx`. IRQ handlers must not touch `$DF00-$DF1F` (REU, network) |
+| Ultimate Audio | `$DF20-$DFFF`, 7 voices, 8/16 bit PCM straight from the REU, off by default in the menu. Only Sidify uses it: detection, rate measurement, ring buffers and the 4 bit codec are in `apps/sidify/hifi.s`. Emulator: `-ua` |
 | `k_fetch` `k_stash` `k_swap` | REU DMA: `k_c` C64 address, `k_r` 24 bit REU address, `k_n` length (0 = 64 KB). Macros `LDW k_c,adr`, `REUA $012345`. For speed write `$DF02..` yourself |
 | `k_print` | macro `PRINT row,col,colour,text`; text = screen codes, end `$FF`. Screen page in `k_scrp`. `k_putc` A char, X row, Y col, colour `k_col`. `k_cls` clear, colour `k_col`. `k_at` X row, Y col -> `k_d` |
 | `k_bmprint` | X row, Y col, `k_s` text into the hires bitmap at page `k_bmp` (no colours) |

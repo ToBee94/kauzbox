@@ -21,7 +21,7 @@ Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64
 | 1 | Rattenfänger | `ratten` | Tausende Ratten folgen deiner Flöte auf dem SID |
 | 2 | Alibi | `alibi` | Eine Stadt lebt einen Tag, einer wird ermordet, du spulst zurück |
 | 3 | Kauzplanet | `planet` | Ein 3D-Planet, der seinen Spielern gehört |
-| 4 | Sidify | `sidify` | Der C64 spielt eine Aufnahme als SID-Tune nach |
+| 4 | Sidify | `sidify` | Der C64 spielt ein Lied vom Handy nach: auf zwei SIDs, mit dem echten Gesang dazu oder als Original in 16 Bit |
 | 5 | Six Throats | `throats` | Zwei SIDs singen deine Stimme nach, ohne Samples |
 | 6 | Wobblers | `wobblers` | Gemalte Wesen lernen laufen |
 | 7 | 38911 | `spuk` | In deinem C64 steckt ein verfluchter C64 |
@@ -38,10 +38,13 @@ Alle laufen auch ohne Server mit Joystick in Port 2 (oder W A S D + J). RUN/STOP
 | RAM Expansion Unit, REU Size | Enabled, 16 MB | C64 and Cartridge Settings | Memory Configuration |
 | Command Interface | Enabled | C64 and Cartridge Settings | Memory Configuration |
 | Turbo Control | U64 Turbo Registers | U64 Specific Settings | Turbo Settings |
+| Map Ultimate Audio $DF20-DFFF (nur Sidify) | Enabled | C64 and Cartridge Settings | Memory Configuration |
 | System Mode | PAL | U64 Specific Settings | Video Configuration |
 | Zweiter SID (Socket 2 oder UltiSID 2) | `$D420` | SID Addressing | SID-Adressen |
 
 Zu jedem Programm gehört eine gleichnamige `.cfg`. Der C64 Ultimate lädt sie laut Changelog ab Firmware 1.2.0 beim Start von selbst, wenn sie neben dem PRG liegt. Ältere Firmware des Ultimate 64 (zum Beispiel 3.10 mit Core 1.41) kennt das nicht: dort die Werte einmal von Hand einstellen und speichern. Die SID-Adressen stehen nicht in der `.cfg`.
+
+Sidify gibt Gesang und Original über „Ultimate Audio“ aus, den 16-Bit-Sampler im Ultimate, und spielt dann das ganze Lied (bis 4 Minuten). Ist er aus, bleiben 4 Bit über die SIDs und die erste Minute. Die Handyseite sagt Bescheid. Lautstärke: + und - oder auf dem Handy.
 
 Das Programm misst beim Start das Tempo und wählt 48 MHz, auf dem Ultimate 64 Stufe 15 und auf dem C64 Ultimate Stufe 14.
 

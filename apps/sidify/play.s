@@ -139,7 +139,7 @@ setinst: lda inst            ; X = inst*18
  sta sreg+23
  lda ifilt+2,x
  sta sreg+24
- lda mode                    ; Gesang nach vorn: die Begleitung leiser
+ lda nmon                    ; Gesang ueber SID 2: die Begleitung leiser
  beq :+
  lda sreg+24
  and #$f0
@@ -150,6 +150,19 @@ setinst: lda inst            ; X = inst*18
  lda ifilt+4,x
  sta sreg+48
  lda ifilt+5,x
+ sta sreg+49
+ lda mode                    ; Gesang aus dem Sampler: beide SIDs etwas zurueck
+ cmp #2
+ bne sinx
+ lda nmon
+ bne sinx
+ lda sreg+24
+ and #$f0
+ ora #10
+ sta sreg+24
+ lda sreg+49
+ and #$f0
+ ora #10
  sta sreg+49
 sinx: inc hdrdirty
  lda #0
@@ -584,17 +597,27 @@ dsr: .byte $f6,$d7,$83
 setmode: lda sids
  and #1
  sta one
+ jsr hstop
+ jsr hfsel
+ ldy #0
  lda mode
  beq :+
+ bcc sm0
+ iny                         ; ohne Sampler: 4 Bit ueber die SIDs
+ sty nmon
  cmp #1
  jeq sm1
- lda #1                      ; Gesang: SID 2 gibt Samples aus, SID 1 spielt allein
- sta one
-: lda #$7f                    ; Tonausgabe aus
- sta $dd0d
- lda $dd0d
- lda #0
- sta $dd0e
+ sty one                     ; Gesang: SID 2 gibt Samples aus, SID 1 spielt allein
+ bne sma
+sm0: cmp #1                  ; Original aus dem Sampler: die SIDs schweigen
+ bne :+
+ sty nmon
+ sty sidon
+ jsr nmiaus
+ inc hdrdirty
+ jmp k_sidoff
+: sty nmon
+sma: jsr nmiaus
  ldx #49
 : sta sreg,x
  dex
@@ -602,7 +625,7 @@ setmode: lda sids
  jsr setinst
  lda #1
  sta sidon
- lda mode
+ lda nmon
  beq :+
  jsr k_sidoff
  jmp sm2
@@ -672,6 +695,12 @@ sm2: ldx #2                  ; drei Stimmen als Gleichstrom: macht die 4-Bit-Lau
  lda #$11
  sta $dd0e
  inc hdrdirty
+ rts
+nmiaus: lda #$7f
+ sta $dd0d
+ lda $dd0d
+ lda #0
+ sta $dd0e
  rts
 nmi: pha
 nmia: lda RINGA

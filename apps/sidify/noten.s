@@ -3,7 +3,7 @@
 .segment "LOWBSS"
 sco: .res 1                  ; 1 = Partitur statt eigener Analyse
 nda: .res 2                  ; je Platz ($20, $30): 1 Partitur da
-oda: .res 2                  ; Bit 0 Original da, Bit 1 Gesang da
+oda: .res 2                  ; Bit 0 Original da, Bit 1 Gesang da, in 16 Bit: Bit 2 Gesang, Bit 3 Original
 sfr: .res 2                  ; zuletzt gespieltes Bild
 sgo: .res 2
 nrow: .res 40
@@ -389,7 +389,14 @@ modeok: cmp #0
  beq mo2                     ; ohne Partitur liegt das Original immer da
  jsr slot
  lda oda,x
- ldx t0
+ ldy hua
+ beq :+
+ ldx t0                      ; ueber den Sampler geht es immer
+ and hmbit-1,x
+ bne mo1
+ jsr slot
+ lda oda,x
+: ldx t0
  and mobit-1,x
  beq mo0
  cpx #2
