@@ -166,7 +166,7 @@ wss.on('connection', (ws, req) => {
     if (o.t === 'joy') { const v = (o.v | 0) & 63; if (r.joy[ph.slot] !== v) { if (r.joyDirty && (v & ~r.joy[ph.slot]) === 0 && (r.joy[ph.slot] & ~v)) { r.joyDirty = false; send(r, 4, r.joy); } r.joy[ph.slot] = v; r.joyDirty = true; } return; }
     if (o.t === 'ev' && Number.isInteger(o.k) && o.k >= 0 && o.k < 250) { const d = Array.isArray(o.d) ? o.d.slice(0, 4096).map(x => x & 255) : [], m = mods[r.app] || {}; Promise.resolve().then(() => m.onEvent && m.onEvent(api(r), ph.slot, o.k, d, o)).then(h => { if (!h) api(r).event(ph.slot, o.k, d); }).catch(e => console.error('Handy', r.app, e)); }
   });
-  ws.on('close', () => { if (ph && ph.ws === ws) { ph.ws = null; r.joy[ph.slot] = 0; r.joyDirty = true; const pp = ph, rr = r; ph.gone = setTimeout(() => drop(rr, pp), 60e3); ph.gone.unref(); phonesAll(r, { t: 'players', list: pub(r) }); } });
+  ws.on('close', () => { if (ph && ph.ws === ws) { ph.ws = null; r.joy[ph.slot] = 0; r.joyDirty = true; const pp = ph, rr = r; ph.gone = setTimeout(() => drop(rr, pp), ph.bleibt || 60e3); ph.gone.unref(); phonesAll(r, { t: 'players', list: pub(r) }); } });
 });
 function drop(r, p) { if (p.ws || r.phones[p.slot] !== p) return; r.phones[p.slot] = null; for (const [k, v] of r.uploads) if (v.slot === p.slot) r.uploads.delete(k); send(r, 3, [p.slot]); const m = mods[r.app]; if (m && m.onLeave) m.onLeave(api(r), p.slot); phonesAll(r, { t: 'players', list: pub(r) }); }
 setInterval(() => { for (const w of wss.clients) { if (!w.alive) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 15e3).unref();

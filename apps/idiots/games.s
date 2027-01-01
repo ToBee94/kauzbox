@@ -28,7 +28,7 @@ ro2: lda #2
  inc nact
 ro3: ldx #0
 ro4: lda nact
- cmp #8
+ cmp bots                    ; allein geht nicht: einer vom C64 bleibt dann
  bcs ro9
 : lda kind,x
  beq :+

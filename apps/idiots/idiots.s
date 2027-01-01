@@ -124,6 +124,11 @@ txt: .res 24
 ev1: .res 1
 ev2: .res 1
 mus: .res 1
+foto: .res NP                ; Handy macht gerade ein Selfie
+cdn: .res 1                  ; Sekunden bis zum Start, 0 = niemand hat gedrueckt
+cdf: .res 1
+bots: .res 1                 ; so viele Leute mindestens, der C64 fuellt auf: 8 an, 2 aus
+tdn: .res 1                  ; so oft die Titelzeile noch malen (zwei Puffer)
 .assert * <= $0800, error
 .segment "CODE"
 app_start: LDW k_c,over        ; Bilder und Tafeln ins REU, dann an ihre Plaetze
@@ -175,6 +180,9 @@ app_start: LDW k_c,over        ; Bilder und Tafeln ins REU, dann an ihre Plaetze
 : txa
  sta ord,x
  pha
+ lda #0
+ sta foto,x
+ txa
  jsr defface
  pla
  tax
@@ -200,6 +208,8 @@ app_start: LDW k_c,over        ; Bilder und Tafeln ins REU, dann an ihre Plaetze
  sta $d026
  lda #6
  sta nround
+ lda #8
+ sta bots
  lda #255
  sta bh
  sta bh+1
@@ -245,7 +255,11 @@ step: jsr k_frame
  sta sch
  inc frm
  jsr k_players
- lda k_joy
+ lda k_joy                   ; wer im Menue nur Runden waehlt oder startet, spielt noch nicht mit
+ ldx hon
+ bne :+
+ and #12
+: tax
  beq :+
  lda #1
  sta usedj
@@ -264,6 +278,16 @@ events: jsr k_evget
  lda #1
  sta want,x
  jmp events
+: cmp #3                      ; Selfie: 1 beginnt, 0 fertig
+ bne :+
+ lda k_ev+3
+ and #1
+ sta foto,x
+ jmp events
+: cmp #4                      ; C64-Spieler an oder aus
+ bne :+
+ jsr botsw
+ jmp events
 : cmp #2                      ; Gesicht geloescht
  bne events
  lda #0
@@ -271,6 +295,10 @@ events: jsr k_evget
  txa
  jsr defface
  jmp events
+botsw: lda bots
+ eor #8^2
+ sta bots
+ rts
 ev9: ldx #15                  ; wer geht, dessen Bild geht mit
 ev8: lda k_np,x
  cmp oldp,x
@@ -279,6 +307,7 @@ ev8: lda k_np,x
  sta want,x
  cmp #0
  bne :+
+ sta foto,x
  txa
  pha
  jsr defface

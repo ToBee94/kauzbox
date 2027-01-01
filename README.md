@@ -4,13 +4,15 @@ Zehn eigenständige Programme für den **C64 Ultimate** und das **Ultimate 64**:
 Dazu **ein Server** und **ein Raumcode**: Handys scannen den QR-Code auf dem C64 und spielen mit, ohne App. Wer das nächste Programm lädt, bleibt im selben Raum.
 
 > **Stand:** Prototypen, im Bau. Geprüft ist fast alles nur im Emulator. Auf einem echten Ultimate 64 (Core 1.41) laufen Intro, Raumcode, Home Street und Sidify.
-> Spielbar sind neun Programme. 38911 folgt.
+> Alle zehn sind spielbar.
 
 ![Rattenfänger, Alibi, Kauzplanet, Sidify und Wobblers im Emulator](docs/bilder.png)
 
 ![Sixteen Idiots: Eisscholle, Bombe, Zwischenstand](docs/idiots.png)
 
 ![Home Street '85: Hamburg, Rathausmarkt, Kartendaten von OpenStreetMap-Mitwirkenden](docs/street.png)
+
+![38911: Kuno meldet sich, der Speicher als Landschaft, das Ende](docs/spuk.png)
 
 ## Die Programme
 
@@ -82,9 +84,14 @@ Zum Anhören, im Emulator aufgenommen: [Six Throats](docs/ton/throats.mp3), [Sid
 
 ![Sidify beim Nachspielen](docs/sidify.png)
 
+## Sixteen Idiots
+
+- **Selfies:** Die Kamera läuft direkt auf der Handy-Seite. Im Menü steht `FOTO` bei allen, die noch knipsen. Drückt jemand Feuer, wartet der C64 auf sie, höchstens 60 Sekunden.
+- **Computerspieler:** Der C64 füllt auf acht Leute auf. Taste C im Menü oder der Knopf „C64-Spieler“ am Handy schaltet das ab. Wer allein ist, behält einen Gegner.
+
 ## KI in 38911
 
-Kuno, der im Speicher von 38911 sitzt, bekommt freie Antworten von Claude (Anthropic). 38911 selbst ist noch in Arbeit, der Server ist schon vorbereitet. Der Schlüssel kommt als Umgebungsvariable, am einfachsten in eine Datei `.env` neben `compose.yml` (Vorlage: `.env.example`):
+Kuno, der im Speicher von 38911 sitzt, bekommt freie Antworten von Claude (Anthropic). Der Schlüssel kommt als Umgebungsvariable, am einfachsten in eine Datei `.env` neben `compose.yml` (Vorlage: `.env.example`):
 
 ```
 ANTHROPIC_API_KEY=...

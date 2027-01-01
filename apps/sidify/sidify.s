@@ -1,6 +1,7 @@
 ; SIDIFY (app_id 4): Song rein, SID-Tune raus. Die Analyse laeuft auf dem C64: 60 Halbtoene, 50-mal je Sekunde.
 ; synth.s  Demo-Aufnahme erzeugen      prep.s  Aufnahme in vier halbierte Abtastraten zerlegen
 ; anal.s   Korrelation je Halbton      trans.s Bass, Melodie, Akkord, Schlagzeug erkennen
+; noten.s  Partitur vom Handy statt eigener Analyse, zweiten SID suchen
 ; play.s   Spieler fuer zwei SIDs und Original-Ausgabe      disp.s  Bild
 .include "kauz.inc"
 .export app_start,app_gag,app_name,app_help,app_id
@@ -12,6 +13,8 @@ SEG  = $9200
 INB  = $9300
 OUTB = $9500
 MIXL = $9600                 ; 1200 Byte
+TUNL = MIXL                  ; nach dem Vorbereiten: Frequenzen je Halbton
+TUNH = MIXL+96
 CSH  = $9b00                 ; Farbschatten 20 x 40
 RINGA= $c000
 RINGB= $cc00                ; je 1 KB
@@ -42,7 +45,7 @@ lp: .res 1
 keys: .res 1                 ; neu gedrueckte Knoepfe, werden bitweise abgearbeitet
 gfxon: .res 1
 base: .res 1                 ; REU-Bank des Songs: $01 Demo, $20/$30 Handy
-mode: .res 1                 ; 0 SID, 1 Original
+mode: .res 1                 ; 0 SID, 1 Original, 2 SID mit Gesang vom Original
 inst: .res 1
 trans: .res 1                ; 0..24, 12 = unveraendert
 loopf: .res 1
@@ -55,7 +58,7 @@ upq: .res 1                  ; Upload wartet
 ttmp: .res 24
 .segment "INTRO"
 app_name: .byte "SIDIFY",$ff
-app_help: .byte "FEUER ORIGINAL/SID  F1 VORN  F3 ENDLOS",$fe,"LI/RE KLANG  HOCH/RUNTER TON  F5 SONG",$ff
+app_help: .byte "FEUER ORIGINAL/SID  F1 VORN  F3 ENDLOS",$fe,"LI/RE KLANG  HOCH/RUNTER TON  F5 LIED",$ff
 app_id: .byte 4
 .include "gag.s"
 .segment "CODE"
@@ -83,9 +86,11 @@ app_start: ldx #0
  sta base
  lda #$ff
  sta title+20
+ jsr sidtest
  jsr prepscreen
  jsr synth                   ; Demo aufnehmen (laenge -> len)
  jsr prep
+ jsr stimm
  jsr settitle_demo
  jsr dispinit
  jsr playinit
@@ -95,10 +100,14 @@ main: jsr k_frame
  jsr scroll                  ; im unteren Rand: Bild schieben, neue Spalte
  jsr heads
  jsr advance
+ lda sco
+ bne :+
  jsr drums
  jsr analyse
  jsr transcribe
- jsr voices
+ jmp :++
+: jsr score
+: jsr voices
  jsr panel
  jsr control
  jsr netrun
@@ -178,16 +187,19 @@ control: jsr k_players
  jsr c_pause
 : lda k_key
  cmp #7
- beq c_rew
+ jeq c_rew
  cmp #8
- beq c_loop
+ jeq c_loop
  cmp #9
- beq c_song
+ jeq c_song
  cmp #'R'|$80
- beq c_rew
+ jeq c_rew
  cmp #'L'|$80
- beq c_loop
- rts
+ jeq c_loop
+ cmp #'S'|$80
+ bne :+
+ jmp c_sids
+: rts
 c_up: lda trans
  cmp #24
  bcs :+
@@ -207,9 +219,35 @@ c_insm: lda inst
 insto: and #3
  sta inst
  jmp setinst
-c_mode: lda mode
- eor #1
+c_mode: lda mode              ; reihum: SID, SID + Gesang, Original, soweit vorhanden
+: tay
+ ldx nextm,y
+ stx t1
+ txa
+ jsr modeok
+ lda t1
+ bcs :-
+c_setm: sta t1
+ jsr modeok
+ bcs :+
+ lda t1
+ cmp mode
+ beq :+
  sta mode
+ jmp setmode
+: rts
+nextm: .byte 2,0,1
+c_sids: lda sids             ; zweiten SID von Hand zu- oder abschalten
+ eor #3
+ sta sids
+ cmp #2
+ beq :+
+ lda mode
+ cmp #2
+ bne :+
+ lda #0
+ sta mode
+: jsr k_sidoff
  jmp setmode
 c_pause: lda playing
  eor #1
@@ -235,7 +273,20 @@ c_song: lda base             ; Demo <-> Handy-Song
 ; Song in Bank A abspielen
 usesong: sta base
  jsr hush
- jsr loadlen
+ lda #0
+ sta sco
+ jsr slot
+ bcs :+
+ lda nda,x
+ sta sco
+: jsr stimm
+ lda mode                   ; was es zu diesem Lied nicht gibt, geht nicht weiter
+ jsr modeok
+ bcc :+
+ lda #0
+ sta mode
+ jsr setmode
+: jsr loadlen
  lda base
  cmp #1
  beq settitle_demo
@@ -338,6 +389,7 @@ dmago: stx $df07
 .include "prep.s"
 .include "anal.s"
 .include "trans.s"
+.include "noten.s"
 .include "play.s"
 .include "disp.s"
 .include "netz.s"

@@ -26,6 +26,6 @@ test('Sixteen Idiots: 16 Handys, Gesichter, eine Runde', { timeout: 90000 }, asy
   // Runde 1 laeuft noch: jemand hat schon einen Platz. Oder sie ist vorbei: dann gab es Punkte (die Plaetze sind zu Beginn von Runde 2 wieder leer).
   const rd = g('round', 1980)[0], plc = g('plc', 1980), sco = g('sco', 1980), stand = `Runde ${rd}, Plaetze ${plc}, Punkte ${sco}`; console.log(stand);
   if (rd > 0) assert.deepEqual([...sco].sort((a, b) => b - a), [10, 8, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0], 'Wertung nach Runde 1: ' + stand);
-  else assert(plc.some(p => p > 1), 'jemand ist raus: ' + stand); const s = P[7].ev.filter(e => e.t === 'ev' && e.k === 1); assert(s.length > 10 && s.at(-1).d.length === 8, 'Stand am Handy');
+  else assert(plc.some(p => p > 1), 'jemand ist raus: ' + stand); const s = P[7].ev.filter(e => e.t === 'ev' && e.k === 1); assert(s.length > 10 && s.at(-1).d.length === 10, 'Stand am Handy');
   console.log('Bilder in 100 Rasterbildern bei 16 Gesichtern:', d);
 });

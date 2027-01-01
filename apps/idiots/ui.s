@@ -156,8 +156,12 @@ fr1: txa
  sta k_sbuf+8
  lda nround
  sta k_sbuf+9
+ lda foto,x
+ sta k_sbuf+10
+ lda bots
+ sta k_sbuf+11
  lda #1
- ldy #8
+ ldy #10
  jmp k_send
 fr9: rts
 points: ldx #15
@@ -650,8 +654,11 @@ gr3: ldx tix
  inx
  jsr tx
  jmp gr8
-gr7: lda kind,x              ; Menue: wer ist das
- tay
+gr7: ldy kind,x              ; Menue: wer ist das
+ lda foto,x
+ beq :+
+ ldy #4
+:
  lda kdl-1,y
  sta k_s
  lda kdh-1,y
@@ -806,17 +813,13 @@ tb1: jsr gfaces
  jmp tb1
 menu: lda #4
  sta mus
+ lda #0
+ sta cdn
+ sta hon
 mn0: jsr roster
  lda #0
  jsr grid
- lda #$aa
- sta tst
- lda #$27
- sta tcol
- LDW k_s,tmen
- ldx #0
- ldy #1
- jsr tx
+ jsr title
  lda #$ff
  sta tst
  LDW k_s,tmen2
@@ -833,16 +836,57 @@ mn0: jsr roster
  ldx #0
  ldy #27
  jsr tx
+ LDW k_s,tban                ; C64-Spieler
+ lda bots
+ cmp #8
+ beq :+
+ LDW k_s,tbaus
+: ldx #0
+ ldy #32
+ jsr tx
  jsr commit
  ldx #15
-: lda kind,x
+: jsr kval
  sta kold,x
  dex
  bpl :-
 mn1: jsr gfaces
  jsr frame
- jsr fire
- bcs mn9
+ lda tdn
+ beq :+
+ dec tdn
+ jsr title
+: jsr fire                    ; Feuer startet, aber nicht mitten in ein Selfie hinein
+ ror t6
+ jsr nfoto
+ lda cdn
+ bne mn5
+ bit t6
+ bpl mn7
+ lda t5
+ beq mn9
+ lda #60
+ sta cdn
+ bne mn6
+mn5: lda t5                   ; alle fertig
+ beq mn9
+ dec cdf
+ bne mn7
+ dec cdn
+ beq mn9
+mn6: lda #50
+ sta cdf
+ lda #2
+ sta tdn
+ lda cdn                     ; Rest auch aufs Handy
+ jsr mnsec
+mn7:
+ lda k_key                   ; C = C64-Spieler an oder aus
+ cmp #'C'|$80
+ bne :+
+ jsr botsw
+ jmp mn0
+:
  lda k_new
  and #1
  beq :+
@@ -863,16 +907,58 @@ mn1: jsr gfaces
  jmp mn0
 mn3: lda frm                 ; hat sich die Runde geaendert?
  and #15
- bne mn1
+ jne mn1
  jsr roster
  ldx #15
-: lda kind,x
+: jsr kval
  cmp kold,x
  jne mn0
  dex
  bpl :-
- bmi mn1
-mn9: rts
+ jmi mn1
+mn9: lda #0                  ; es geht los, auch fuer die mit offener Kamera
+ sta cdn
+mnsec: sta k_sbuf+2
+ lda #2
+ ldx #255
+ ldy #1
+ jmp k_send
+kval: lda foto,x
+ asl
+ asl
+ ora kind,x
+ rts
+nfoto: ldx #15                ; t5 = wie viele Handys noch fotografieren
+ lda #0
+ sta t5
+: lda kind,x
+ cmp #1
+ bne :+
+ lda foto,x
+ beq :+
+ inc t5
+: dex
+ bpl :--
+ rts
+title: lda #$aa
+ sta tst
+ lda #$27
+ sta tcol
+ LDW k_s,tmen
+ lda cdn
+ beq :++
+ ldx #'0'-1                  ; zwei Stellen
+ sec
+: inx
+ sbc #10
+ bcs :-
+ adc #10+'0'
+ sta twar+13
+ stx twar+12
+ LDW k_s,twar
+: ldx #0
+ ldy #1
+ jmp tx
 .segment "LOWBSS"
 kold: .res 16
 .segment "CODE"
@@ -1226,8 +1312,11 @@ tnobody: .byte "NIEMAND GEWINNT. TYPISCH.",$ff
 thud: .byte "NOCH",$ff
 thr: .byte "RUNDE",$ff
 ttab: .byte "ZWISCHENSTAND DER IDIOTEN",$ff
-tmen: .byte "SIXTEEN IDIOTS",$ff
+tmen: .byte "SIXTEEN IDIOTS ",$ff
+twar: .byte "FOTOS: NOCH 60 ",$ff
 tmen2: .byte "RUNDEN",$ff
+tban: .byte "C: C64 ",$ff
+tbaus: .byte "C: LEER",$ff
 tfrei: .byte "FREI",$ff
 tnr: .byte 86,87," 6",$ff
 twi1: .byte "OBERIDIOT",$ff
@@ -1235,10 +1324,11 @@ twi2: .byte "DIE JURY IST SICH EINIG:",$ff
 tpkt: .byte "PUNKTE",$ff
 twi3: .byte "LETZTER PLATZ:",$ff
 twi4: .byte "AUCH EIN TITEL.",$ff
-kdl: .byte <kd_1,<kd_2,<kd_3
-kdh: .byte >kd_1,>kd_2,>kd_3
-kd_1: .byte 90," HDY",$ff
+kdl: .byte <kd_1,<kd_2,<kd_3,<kd_4
+kdh: .byte >kd_1,>kd_2,>kd_3,>kd_4
+kd_1: .byte 90,"HDY",$ff
 kd_2: .byte "JOY",$ff
 kd_3: .byte "C64",$ff
+kd_4: .byte "FOTO",$ff
 botn: .byte "HORST",0,0,0,"GERDA",0,0,0,"UWE",0,0,0,0,0,"KALLE",0,0,0,"INGE",0,0,0,0,"ROSI",0,0,0,0,"DIETER",0,0,"HELGA",0,0,0
  .byte "BERND",0,0,0,"ERWIN",0,0,0,"TRUDE",0,0,0,"EGON",0,0,0,0,"ELKE",0,0,0,0,"OTTO",0,0,0,0,"PEPPO",0,0,0,"KAUZ",0,0,0,0

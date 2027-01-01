@@ -684,10 +684,19 @@ pa9: ldx prow
  BT 0,1,7,title
  ldx #14
  LDW k_s,tsid
- lda mode
+ ldy sids
+ cpy #2
  beq :+
+ LDW k_s,tsi1
+: lda mode
+ beq :++
  ldx #10
+ cmp #1
+ bne :+
  LDW k_s,torg
+ jmp :++
+: ldx #13
+ LDW k_s,tges
 : stx k_col
  ldx #0
  ldy #24
@@ -771,7 +780,9 @@ pa9: ldx prow
  ldy #31
  jmp btext
 tsid: .byte "2 X SID ",$ff
+tsi1: .byte "1 X SID ",$ff
 torg: .byte "ORIGINAL",$ff
+tges: .byte "SID+SANG",$ff
 ta0: .byte "AKKORD",$ff
 tt0: .byte "TON",$ff
 tl0: .byte "EINMAL ",$ff
